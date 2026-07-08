@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block title %}Browse Courses{% endblock %}
+{% block page_title %}Browse Courses{% endblock %}
+
+{% block content %}
+<div class="browse-container">
+    <div class="browse-header">
+        <h2>Available Courses</h2>
+        <p class="text-muted">Explore our courses and start your learning journey</p>
+    </div>
+
+    {% if courses %}
+    <div class="courses-grid">
+        {% for course in courses %}
+        <div class="course-card">
+            <div class="course-card-image">
+                {% if course.thumbnail_url %}
+                <img src="{{ course.thumbnail_url }}" alt="{{ course.title }}">
+                {% else %}
+                <div class="course-card-placeholder">
+                    <i class="bi bi-book"></i>
+                </div>
+                {% endif %}
+                {% if course.difficulty_level %}
+                <span class="difficulty-badge {{ course.difficulty_level }}">{{ course.difficulty_level|capitalize }}</span>
+                {% endif %}
+            </div>
+            <div class="course-card-body">
+                <h3 class="course-card-title">{{ course.title }}</h3>
+                <p class="course-card-desc">{{ course.short_description[:120] if course.short_description else '' }}{% if course.short_description and course.short_description|length > 120 %}...{% endif %}</p>
+
+                <div class="course-card-meta">
+                    {% if course.duration_hours %}
+                    <span><i class="bi bi-clock"></i> {{ course.duration_hours }}h</span>
+                    {% endif %}
+                    {% if course.category %}
+                    <span><i class="bi bi-tag"></i> {{ course.category }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="course-card-footer">
+                    <div class="course-price">
+                        {% if course.price and course.price > 0 %}
+                        <span class="price">K{{ "%.2f"|format(course.price) }}</span>
+                        {% else %}
+                        <span class="price free">Free</span>
+                        {% endif %}
+                    </div>
+
+                    {% if course.id|string in enrolled_course_ids %}
+                        <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Enrolled</span>
+                    {% elif course.id|string in pending_payment_course_ids %}
+                        <a href="{{ url_for('main.course_payment', course_id=course.id) }}" class="btn-enroll pending">
+                            <i class="bi bi-hourglass-split me-1"></i>Payment Pending
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('main.course_details', course_id=course.id) }}" class="btn-enroll">
+                            <i class="bi bi-eye me-1"></i>View Details
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-journal-x"></i>
+        <h4>No Courses Available</h4>
+        <p>Check back later for new courses.</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.browse-container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.browse-header {
+    margin-bottom: 2rem;
+}
+
+.browse-header h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.courses-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+}
+
+.course-card {
+    background: var(--card-bg, #fff);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.course-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+}
+
+.course-card-image {
+    position: relative;
+    height: 160px;
+    background: linear-gradient(135deg, var(--cs-teal-500, #14b8a6) 0%, var(--cs-teal-700, #0d9488) 100%);
+}
+
+.course-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.course-card-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    color: rgba(255,255,255,0.5);
+}
+
+.difficulty-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.difficulty-badge.beginner { background: #10b981; color: #fff; }
+.difficulty-badge.intermediate { background: #f59e0b; color: #fff; }
+.difficulty-badge.advanced { background: #ef4444; color: #fff; }
+
+.course-card-body {
+    padding: 1.25rem;
+}
+
+.course-card-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    line-height: 1.3;
+}
+
+.course-card-desc {
+    font-size: 0.875rem;
+    color: var(--text-secondary, #64748b);
+    margin-bottom: 1rem;
+    line-height: 1.5;
+}
+
+.course-card-meta {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.8rem;
+    color: var(--text-muted, #94a3b8);
+    margin-bottom: 1rem;
+}
+
+.course-card-meta span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.course-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border, #e2e8f0);
+}
+
+.course-price .price {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--cs-teal-700, #0d9488);
+}
+
+.course-price .price.free {
+    color: #10b981;
+}
+
+.btn-enroll {
+    padding: 8px 16px;
+    background: var(--cs-teal-600, #0d9488);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    transition: background 0.2s;
+}
+
+.btn-enroll:hover {
+    background: var(--cs-teal-700, #0f766e);
+    color: #fff;
+}
+
+.btn-enroll.pending {
+    background: #f59e0b;
+}
+
+.btn-enroll.pending:hover {
+    background: #d97706;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: var(--card-bg, #fff);
+    border-radius: 12px;
+}
+
+.empty-state i {
+    font-size: 4rem;
+    color: var(--text-muted, #94a3b8);
+    margin-bottom: 1rem;
+}
+
+.empty-state h4 {
+    margin-bottom: 0.5rem;
+}
+</style>
+{% endblock %}

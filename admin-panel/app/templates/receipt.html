@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt - {{ payment.receipt_number }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            color: #333;
+        }
+
+        .receipt-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        .receipt-header {
+            background: linear-gradient(135deg, #1a237e 0%, #3949ab 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .receipt-header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .receipt-header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .receipt-title {
+            background: #4caf50;
+            color: white;
+            text-align: center;
+            padding: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .receipt-body {
+            padding: 30px;
+        }
+
+        .receipt-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .info-block {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .info-block h3 {
+            color: #1a237e;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 5px;
+        }
+
+        .info-block p {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+
+        .info-block .label {
+            color: #666;
+            font-size: 12px;
+        }
+
+        .info-block .value {
+            font-weight: 600;
+        }
+
+        .course-details-section {
+            background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+            border-radius: 10px;
+            padding: 25px;
+            margin: 20px 0;
+            border-left: 4px solid #1a237e;
+        }
+
+        .course-details-section h3 {
+            color: #1a237e;
+            font-size: 16px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .course-details-section h3::before {
+            content: "";
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #4caf50;
+            border-radius: 50%;
+        }
+
+        .course-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #1a237e;
+            margin-bottom: 10px;
+        }
+
+        .course-description {
+            color: #555;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+
+        .course-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .course-meta-item {
+            background: white;
+            padding: 12px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .course-meta-item .meta-label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .course-meta-item .meta-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-top: 3px;
+        }
+
+        .payment-details {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+
+        .payment-details table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .payment-details th,
+        .payment-details td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .payment-details th {
+            color: #666;
+            font-weight: 500;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .payment-details td {
+            font-size: 14px;
+        }
+
+        .payment-details tr:last-child td {
+            border-bottom: none;
+        }
+
+        .amount-row {
+            background: #e8f5e9;
+        }
+
+        .amount-row td {
+            font-size: 18px !important;
+            font-weight: bold;
+            color: #2e7d32;
+        }
+
+        .receipt-summary {
+            background: #1a237e;
+            color: white;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .summary-item {
+            text-align: center;
+        }
+
+        .summary-item .label {
+            font-size: 11px;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .summary-item .value {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .receipt-footer {
+            padding: 20px 30px;
+            text-align: center;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .receipt-footer p {
+            color: #666;
+            font-size: 12px;
+            margin: 5px 0;
+        }
+
+        .stamp {
+            display: inline-block;
+            border: 3px solid #4caf50;
+            color: #4caf50;
+            padding: 10px 25px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 18px;
+            transform: rotate(-5deg);
+            margin: 20px 0;
+        }
+
+        .no-print {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .no-print button {
+            background: #1a237e;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0 5px;
+        }
+
+        .no-print button:hover {
+            background: #3949ab;
+        }
+
+        .no-print button.secondary {
+            background: #666;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-primary { background: #e3f2fd; color: #1565c0; }
+        .badge-success { background: #e8f5e9; color: #2e7d32; }
+        .badge-warning { background: #fff3e0; color: #ef6c00; }
+        .badge-info { background: #e0f7fa; color: #00838f; }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .receipt-container {
+                box-shadow: none;
+            }
+
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="no-print">
+        <button onclick="window.print()">Print Receipt</button>
+        <button class="secondary" onclick="window.close()">Close</button>
+    </div>
+
+    <div class="receipt-container">
+        <div class="receipt-header">
+            <h1>{{ settings.school_name or 'CodeSync Academy' }}</h1>
+            <p>{{ settings.school_address or 'Excellence in Technology Education' }}</p>
+            {% if settings.school_phone %}
+            <p>Tel: {{ settings.school_phone }}</p>
+            {% endif %}
+            {% if settings.school_email %}
+            <p>Email: {{ settings.school_email }}</p>
+            {% endif %}
+        </div>
+
+        <div class="receipt-title">PAYMENT RECEIPT</div>
+
+        <div class="receipt-body">
+            <div class="receipt-info">
+                <div class="info-block">
+                    <h3>Receipt Details</h3>
+                    <p><span class="label">Receipt No:</span> <span class="value">{{ payment.receipt_number }}</span></p>
+                    <p><span class="label">Date:</span> <span class="value">{{ payment.payment_date.strftime('%d %B %Y') if payment.payment_date else 'N/A' }}</span></p>
+                    <p><span class="label">Time:</span> <span class="value">{{ payment.payment_date.strftime('%H:%M') if payment.payment_date else 'N/A' }}</span></p>
+                </div>
+
+                <div class="info-block">
+                    <h3>Student Information</h3>
+                    <p><span class="label">Name:</span> <span class="value">{{ student.first_name }} {{ student.last_name }}</span></p>
+                    {% if student.email %}
+                    <p><span class="label">Email:</span> <span class="value">{{ student.email }}</span></p>
+                    {% endif %}
+                    {% if student.phone %}
+                    <p><span class="label">Phone:</span> <span class="value">{{ student.phone }}</span></p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Detailed Course Information Section -->
+            <div class="course-details-section">
+                <h3>Course Details</h3>
+                <div class="course-title">{{ course.title }}</div>
+
+                {% if course.short_description %}
+                <div class="course-description">{{ course.short_description }}</div>
+                {% endif %}
+
+                <div class="course-meta">
+                    {% if course.duration_weeks or course.duration_hours %}
+                    <div class="course-meta-item">
+                        <div class="meta-label">Duration</div>
+                        <div class="meta-value">
+                            {% if course.duration_weeks %}
+                                {{ course.duration_weeks }} Weeks
+                            {% elif course.duration_hours %}
+                                {{ course.duration_hours }} Hours
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if course.delivery_mode %}
+                    <div class="course-meta-item">
+                        <div class="meta-label">Delivery Mode</div>
+                        <div class="meta-value">
+                            {% if course.delivery_mode == 'physical' %}
+                                In-Person / Physical
+                            {% elif course.delivery_mode == 'online' %}
+                                Online Learning
+                            {% elif course.delivery_mode == 'blended' %}
+                                Blended (Online + Physical)
+                            {% else %}
+                                {{ course.delivery_mode|capitalize }}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if course.difficulty_level %}
+                    <div class="course-meta-item">
+                        <div class="meta-label">Level</div>
+                        <div class="meta-value">{{ course.difficulty_level|capitalize }}</div>
+                    </div>
+                    {% endif %}
+
+                    {% if course.start_date %}
+                    <div class="course-meta-item">
+                        <div class="meta-label">Start Date</div>
+                        <div class="meta-value">{{ course.start_date.strftime('%d %B %Y') if course.start_date else 'TBA' }}</div>
+                    </div>
+                    {% endif %}
+
+                    {% if course.end_date %}
+                    <div class="course-meta-item">
+                        <div class="meta-label">End Date</div>
+                        <div class="meta-value">{{ course.end_date.strftime('%d %B %Y') if course.end_date else 'TBA' }}</div>
+                    </div>
+                    {% endif %}
+
+                    <div class="course-meta-item">
+                        <div class="meta-label">Course Fee</div>
+                        <div class="meta-value">K {{ "%.2f"|format(course.price or 0) }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Details -->
+            <div class="payment-details">
+                <table>
+                    <tr>
+                        <th style="width: 40%;">Description</th>
+                        <th>Details</th>
+                    </tr>
+                    <tr>
+                        <td>Payment For</td>
+                        <td>
+                            <strong>{{ course.title }}</strong>
+                            {% if course.duration_weeks %}
+                            <br><small style="color: #666;">({{ course.duration_weeks }}-Week Program)</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Payment Method</td>
+                        <td>
+                            {% if payment.payment_method == 'cash' %}
+                                <span class="badge badge-success">Cash Payment</span>
+                            {% elif payment.payment_method == 'bank_transfer' %}
+                                <span class="badge badge-info">Bank Transfer</span>
+                            {% elif payment.payment_method == 'mobile_money' %}
+                                <span class="badge badge-primary">Mobile Money</span>
+                            {% else %}
+                                <span class="badge badge-warning">{{ payment.payment_method|capitalize }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% if payment.reference_number %}
+                    <tr>
+                        <td>Reference Number</td>
+                        <td><code>{{ payment.reference_number }}</code></td>
+                    </tr>
+                    {% endif %}
+                    <tr class="amount-row">
+                        <td>Amount Paid</td>
+                        <td>K {{ "%.2f"|format(payment.amount) }}</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div style="text-align: center;">
+                <div class="stamp">PAID</div>
+            </div>
+        </div>
+
+        {% if fee_account %}
+        <div class="receipt-summary">
+            <div class="summary-item">
+                <div class="label">Total Course Fee</div>
+                <div class="value">K {{ "%.2f"|format(fee_account.total_fee) }}</div>
+            </div>
+            <div class="summary-item">
+                <div class="label">Total Paid</div>
+                <div class="value">K {{ "%.2f"|format(fee_account.amount_paid) }}</div>
+            </div>
+            <div class="summary-item">
+                <div class="label">Outstanding Balance</div>
+                <div class="value">K {{ "%.2f"|format(fee_account.balance) }}</div>
+            </div>
+            <div class="summary-item">
+                <div class="label">Payment Status</div>
+                <div class="value">
+                    {% if fee_account.status == 'paid' %}
+                        FULLY PAID
+                    {% elif fee_account.status == 'partial' %}
+                        PARTIAL
+                    {% else %}
+                        {{ fee_account.status|upper }}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="receipt-footer">
+            <p><strong>Thank you for your payment!</strong></p>
+            <p>This is a computer-generated receipt and does not require a signature.</p>
+            <p>For any queries, please contact the accounts department.</p>
+            <p style="margin-top: 15px; color: #999;">Generated on {{ now.strftime('%d/%m/%Y at %H:%M') }}</p>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Two-Factor Authentication - CodeSync Academy{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center align-items-center min-vh-100">
+        <div class="col-md-5 col-lg-4">
+            <div class="card shadow-lg border-0">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <i class="bi bi-shield-lock text-primary" style="font-size: 4rem;"></i>
+                        <h3 class="mt-3">Two-Factor Authentication</h3>
+                        <p class="text-muted">Enter the 6-digit code from your authenticator app</p>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('main.verify_2fa') }}">
+                        <input type="hidden" name="temp_token" value="{{ temp_token }}">
+
+                        <div class="mb-4">
+                            <label for="totp_code" class="form-label">Authentication Code</label>
+                            <input type="text"
+                                   class="form-control form-control-lg text-center"
+                                   id="totp_code"
+                                   name="totp_code"
+                                   placeholder="000000"
+                                   maxlength="6"
+                                   pattern="[0-9]{6}"
+                                   inputmode="numeric"
+                                   autocomplete="one-time-code"
+                                   required
+                                   autofocus>
+                            <div class="form-text">Open your authenticator app to view your code</div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-circle me-2"></i>Verify Code
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="text-center mt-4">
+                        <a href="{{ url_for('main.login') }}" class="text-decoration-none">
+                            <i class="bi bi-arrow-left me-1"></i>Back to Login
+                        </a>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="text-center">
+                        <small class="text-muted">
+                            Having trouble? Contact support at<br>
+                            <a href="mailto:support@codesync.co.zm">support@codesync.co.zm</a>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-focus and auto-submit when 6 digits entered
+    document.getElementById('totp_code').addEventListener('input', function(e) {
+        this.value = this.value.replace(/[^0-9]/g, '');
+        if (this.value.length === 6) {
+            this.form.submit();
+        }
+    });
+</script>
+{% endblock %}

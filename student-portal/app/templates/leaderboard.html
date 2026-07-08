@@ -1,0 +1,466 @@
+{% extends "base.html" %}
+
+{% block title %}Leaderboard - Student Portal{% endblock %}
+{% block page_title %}Leaderboard{% endblock %}
+
+{% block content %}
+<!-- Current User Stats Banner -->
+<div class="user-rank-banner">
+    <div class="rank-content">
+        <div class="rank-badge">
+            <i class="bi bi-trophy-fill"></i>
+            <span class="rank-number">#{{ profile.rank or '-' }}</span>
+        </div>
+        <div class="rank-info">
+            <h2>Your Ranking</h2>
+            <p>Level {{ profile.level or 1 }} - {{ profile.total_xp or 0 }} XP</p>
+        </div>
+        <div class="rank-stats">
+            <div class="rank-stat">
+                <span class="rank-stat-value">{{ profile.badges|length if profile.badges else 0 }}</span>
+                <span class="rank-stat-label">Badges</span>
+            </div>
+            <div class="rank-stat">
+                <span class="rank-stat-value">{{ profile.current_streak or 0 }}</span>
+                <span class="rank-stat-label">Day Streak</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Leaderboard Table -->
+<div class="section-card leaderboard-section">
+    <div class="section-header">
+        <h3><i class="bi bi-bar-chart-fill"></i> Top Learners</h3>
+        <div class="leaderboard-filters">
+            <button class="filter-btn active" data-filter="all">All Time</button>
+            <button class="filter-btn" data-filter="weekly">This Week</button>
+            <button class="filter-btn" data-filter="monthly">This Month</button>
+        </div>
+    </div>
+    <div class="section-body p-0">
+        {% if leaderboard %}
+        <div class="leaderboard-table">
+            {% for entry in leaderboard %}
+            <div class="leaderboard-row {% if entry.rank <= 3 %}top-three{% endif %} {% if entry.is_current_user or entry.user_id == session.get('user', {}).get('id') %}current-user{% endif %}">
+                <div class="rank-position">
+                    {% if entry.rank == 1 %}
+                    <div class="rank-medal gold">
+                        <i class="bi bi-trophy-fill"></i>
+                    </div>
+                    {% elif entry.rank == 2 %}
+                    <div class="rank-medal silver">
+                        <i class="bi bi-trophy-fill"></i>
+                    </div>
+                    {% elif entry.rank == 3 %}
+                    <div class="rank-medal bronze">
+                        <i class="bi bi-trophy-fill"></i>
+                    </div>
+                    {% else %}
+                    <span class="rank-num">#{{ entry.rank }}</span>
+                    {% endif %}
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">
+                        {{ entry.name[0] if entry.name else 'U' }}
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">{{ entry.name or 'Unknown' }}</span>
+                        <span class="user-level">Level {{ entry.level }}</span>
+                    </div>
+                </div>
+                <div class="user-xp">
+                    <span class="xp-value">{{ "{:,}".format(entry.total_xp) }}</span>
+                    <span class="xp-label">XP</span>
+                </div>
+                <div class="user-badges">
+                    <i class="bi bi-award-fill"></i>
+                    <span>{{ entry.badges_count or entry.badge_count or 0 }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i class="bi bi-bar-chart"></i>
+            </div>
+            <h4>No Rankings Yet</h4>
+            <p>Complete lessons to earn XP and appear on the leaderboard!</p>
+            <a href="{{ url_for('main.my_courses') }}" class="btn-cs btn-primary-cs">
+                <i class="bi bi-play-fill"></i> Start Learning
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+/* User Rank Banner */
+.user-rank-banner {
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(13, 148, 136, 0.25);
+}
+.user-rank-banner::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+}
+.rank-content {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    position: relative;
+    z-index: 1;
+}
+.rank-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 80px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.3);
+}
+.rank-badge i {
+    font-size: 1.75rem;
+    color: #fbbf24;
+}
+.rank-badge .rank-number {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #fff;
+}
+.rank-info {
+    flex: 1;
+}
+.rank-info h2 {
+    color: #fff;
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0 0 0.25rem 0;
+}
+.rank-info p {
+    color: rgba(255, 255, 255, 0.85);
+    margin: 0;
+    font-size: 1rem;
+}
+.rank-stats {
+    display: flex;
+    gap: 1.5rem;
+}
+.rank-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+}
+.rank-stat-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #fff;
+}
+.rank-stat-label {
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.75);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* Leaderboard Section */
+.leaderboard-section .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+.leaderboard-filters {
+    display: flex;
+    gap: 0.5rem;
+}
+.filter-btn {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+    color: #475569;
+    transition: all 0.2s;
+}
+.filter-btn:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+}
+.filter-btn.active {
+    background: #0d9488;
+    border-color: #0d9488;
+    color: #fff;
+}
+
+/* Leaderboard Table */
+.leaderboard-table {
+    display: flex;
+    flex-direction: column;
+}
+.leaderboard-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #f1f5f9;
+    transition: all 0.2s;
+}
+.leaderboard-row:last-child {
+    border-bottom: none;
+}
+.leaderboard-row:hover {
+    background: #f8fafc;
+}
+.leaderboard-row.top-three {
+    background: linear-gradient(90deg, #fef3c7 0%, transparent 100%);
+}
+.leaderboard-row.current-user {
+    background: #f0fdfa;
+    border-left: 4px solid #0d9488;
+}
+
+/* Rank Position */
+.rank-position {
+    width: 50px;
+    display: flex;
+    justify-content: center;
+}
+.rank-medal {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.rank-medal.gold {
+    background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+    box-shadow: 0 2px 8px rgba(251, 191, 36, 0.4);
+}
+.rank-medal.silver {
+    background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+    box-shadow: 0 2px 8px rgba(156, 163, 175, 0.4);
+}
+.rank-medal.bronze {
+    background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+    box-shadow: 0 2px 8px rgba(217, 119, 6, 0.4);
+}
+.rank-medal i {
+    color: #fff;
+    font-size: 1rem;
+}
+.rank-num {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #64748b;
+}
+
+/* User Info */
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex: 1;
+    min-width: 0;
+}
+.user-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #fff;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+.user-details {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.user-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #1e293b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.user-level {
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+/* User XP */
+.user-xp {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    min-width: 100px;
+    justify-content: flex-end;
+}
+.xp-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0d9488;
+}
+.xp-label {
+    font-size: 0.7rem;
+    color: #64748b;
+    font-weight: 600;
+}
+
+/* User Badges */
+.user-badges {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 50px;
+    justify-content: flex-end;
+    color: #f59e0b;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+.user-badges i {
+    font-size: 1rem;
+}
+
+/* Section Card */
+.section-card {
+    background: #ffffff;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+.section-header h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.section-header h3 i {
+    color: #0d9488;
+    font-size: 1rem;
+}
+.section-body {
+    padding: 1rem;
+}
+.section-body.p-0 {
+    padding: 0;
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+}
+.empty-icon {
+    width: 64px;
+    height: 64px;
+    background: linear-gradient(135deg, #ccfbf1 0%, #f0fdfa 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1rem;
+    border: 2px solid #99f6e4;
+}
+.empty-icon i {
+    font-size: 1.75rem;
+    color: #0d9488;
+}
+.empty-state h4 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 0.5rem;
+}
+.empty-state p {
+    color: #475569;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .rank-content {
+        flex-direction: column;
+        text-align: center;
+    }
+    .rank-stats {
+        width: 100%;
+        justify-content: center;
+    }
+    .leaderboard-filters {
+        width: 100%;
+        justify-content: center;
+    }
+    .leaderboard-row {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+    .user-info {
+        order: 1;
+        flex: 1 0 60%;
+    }
+    .rank-position {
+        order: 0;
+        width: auto;
+    }
+    .user-xp {
+        order: 2;
+    }
+    .user-badges {
+        order: 3;
+    }
+}
+</style>
+
+<script>
+// Filter buttons (UI only - would need backend support for actual filtering)
+document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        // TODO: Implement actual filtering via API
+    });
+});
+</script>
+{% endblock %}

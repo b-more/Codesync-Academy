@@ -1,0 +1,519 @@
+{% extends "base.html" %}
+
+{% block title %}My Schedule - Student Portal{% endblock %}
+{% block page_title %}My Schedule{% endblock %}
+
+{% block content %}
+<!-- Today's Schedule Highlight -->
+<div class="today-highlight">
+    <div class="today-header">
+        <div class="today-icon">
+            <i class="bi bi-calendar-check-fill"></i>
+        </div>
+        <div class="today-info">
+            <h3>Today - {{ today.day }}</h3>
+            <p>{{ today.schedules|length }} class{% if today.schedules|length != 1 %}es{% endif %} scheduled</p>
+        </div>
+    </div>
+    {% if today.schedules %}
+    <div class="today-classes">
+        {% for item in today.schedules %}
+        <div class="today-class-item {% if item.is_online %}online{% endif %}">
+            <div class="class-time">
+                <span class="start">{{ item.start_time }}</span>
+                <span class="end">{{ item.end_time }}</span>
+            </div>
+            <div class="class-details">
+                <h4>{{ item.course_title }}</h4>
+                <p class="instructor"><i class="bi bi-person"></i> {{ item.lecturer_name }}</p>
+                <p class="location">
+                    {% if item.is_online %}
+                    <i class="bi bi-camera-video-fill"></i> Online Class
+                    {% if item.meeting_link %}
+                    <a href="{{ item.meeting_link }}" target="_blank" class="join-btn">Join Now</a>
+                    {% endif %}
+                    {% else %}
+                    <i class="bi bi-geo-alt-fill"></i> {{ item.room_location or 'Location TBA' }}
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="no-today-classes">
+        <i class="bi bi-emoji-smile"></i>
+        <p>No classes scheduled for today. Enjoy your free time!</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Weekly Schedule -->
+<div class="weekly-schedule">
+    <div class="schedule-header">
+        <h3><i class="bi bi-calendar-week"></i> Weekly Schedule</h3>
+    </div>
+
+    {% set days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
+    {% set day_schedules = {} %}
+    {% for item in schedule.schedules %}
+        {% set day_name = days[item.day_of_week] %}
+        {% if day_name not in day_schedules %}
+            {% set _ = day_schedules.update({day_name: []}) %}
+        {% endif %}
+        {% set _ = day_schedules[day_name].append(item) %}
+    {% endfor %}
+
+    <div class="week-grid">
+        {% for day in days %}
+        <div class="day-column {% if day == today.day %}today{% endif %}">
+            <div class="day-header">
+                <span class="day-name">{{ day[:3] }}</span>
+                {% if day == today.day %}<span class="today-badge">Today</span>{% endif %}
+            </div>
+            <div class="day-classes">
+                {% for item in schedule.schedules if days[item.day_of_week] == day %}
+                <div class="class-card {% if item.is_online %}online{% endif %}">
+                    <div class="class-time-badge">{{ item.start_time }}</div>
+                    <h5>{{ item.course_title[:20] }}{% if item.course_title|length > 20 %}...{% endif %}</h5>
+                    <p class="class-info">
+                        {% if item.is_online %}
+                        <i class="bi bi-camera-video"></i> Online
+                        {% else %}
+                        <i class="bi bi-geo-alt"></i> {{ item.room_location[:10] if item.room_location else 'TBA' }}
+                        {% endif %}
+                    </p>
+                </div>
+                {% else %}
+                <div class="no-class">
+                    <span>No classes</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- All Classes List -->
+<div class="all-classes">
+    <div class="classes-header">
+        <h3><i class="bi bi-list-ul"></i> All Scheduled Classes</h3>
+    </div>
+    {% if schedule.schedules %}
+    <div class="classes-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>Day</th>
+                    <th>Time</th>
+                    <th>Course</th>
+                    <th>Instructor</th>
+                    <th>Location</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in schedule.schedules|sort(attribute='day_of_week') %}
+                <tr>
+                    <td><span class="day-badge">{{ item.day_name }}</span></td>
+                    <td><span class="time-range">{{ item.start_time }} - {{ item.end_time }}</span></td>
+                    <td><strong>{{ item.course_title }}</strong></td>
+                    <td>{{ item.lecturer_name }}</td>
+                    <td>
+                        {% if item.is_online %}
+                        <span class="online-badge"><i class="bi bi-camera-video"></i> Online</span>
+                        {% if item.meeting_link %}
+                        <a href="{{ item.meeting_link }}" target="_blank" class="link-btn">Join</a>
+                        {% endif %}
+                        {% else %}
+                        <span class="location-text"><i class="bi bi-geo-alt"></i> {{ item.room_location or 'TBA' }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">
+            <i class="bi bi-calendar-x"></i>
+        </div>
+        <h4>No Classes Scheduled</h4>
+        <p>Your enrolled courses don't have any scheduled classes yet.</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+/* Today Highlight */
+.today-highlight {
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+}
+.today-highlight::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 200px;
+    height: 200px;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+    border-radius: 50%;
+}
+.today-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+}
+.today-icon {
+    width: 50px;
+    height: 50px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.today-icon i {
+    font-size: 1.5rem;
+    color: #fff;
+}
+.today-info h3 {
+    font-size: 1.25rem;
+    margin: 0 0 0.25rem 0;
+}
+.today-info p {
+    font-size: 0.85rem;
+    margin: 0;
+    opacity: 0.9;
+}
+.today-classes {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+.today-class-item {
+    background: rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 1rem;
+    display: flex;
+    gap: 1rem;
+    backdrop-filter: blur(10px);
+}
+.today-class-item.online {
+    border-left: 4px solid #fbbf24;
+}
+.class-time {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 60px;
+    padding-right: 1rem;
+    border-right: 1px solid rgba(255,255,255,0.2);
+}
+.class-time .start {
+    font-size: 1rem;
+    font-weight: 700;
+}
+.class-time .end {
+    font-size: 0.75rem;
+    opacity: 0.7;
+}
+.class-details {
+    flex: 1;
+}
+.class-details h4 {
+    font-size: 1rem;
+    margin: 0 0 0.25rem 0;
+}
+.class-details p {
+    font-size: 0.8rem;
+    margin: 0;
+    opacity: 0.9;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.class-details .instructor {
+    margin-bottom: 0.25rem;
+}
+.join-btn {
+    background: #fbbf24;
+    color: #1e293b;
+    padding: 0.25rem 0.75rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-decoration: none;
+    margin-left: 0.5rem;
+}
+.join-btn:hover {
+    background: #f59e0b;
+}
+.no-today-classes {
+    text-align: center;
+    padding: 2rem;
+    background: rgba(255,255,255,0.1);
+    border-radius: 12px;
+}
+.no-today-classes i {
+    font-size: 2rem;
+    display: block;
+    margin-bottom: 0.5rem;
+}
+.no-today-classes p {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+/* Weekly Schedule */
+.weekly-schedule {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+}
+.schedule-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+.schedule-header h3 {
+    font-size: 1rem;
+    color: #1e293b;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.schedule-header h3 i {
+    color: #0d9488;
+}
+.week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    min-height: 200px;
+}
+.day-column {
+    border-right: 1px solid #f1f5f9;
+    min-height: 200px;
+}
+.day-column:last-child {
+    border-right: none;
+}
+.day-column.today {
+    background: #f0fdfa;
+}
+.day-header {
+    padding: 0.75rem 0.5rem;
+    text-align: center;
+    border-bottom: 1px solid #f1f5f9;
+    background: #f8fafc;
+}
+.day-column.today .day-header {
+    background: #ccfbf1;
+}
+.day-name {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+}
+.today-badge {
+    display: block;
+    font-size: 0.6rem;
+    color: #0d9488;
+    font-weight: 600;
+}
+.day-classes {
+    padding: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.class-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.5rem;
+    font-size: 0.7rem;
+}
+.class-card.online {
+    border-left: 3px solid #fbbf24;
+}
+.class-time-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: #0d9488;
+    margin-bottom: 0.25rem;
+}
+.class-card h5 {
+    font-size: 0.7rem;
+    color: #1e293b;
+    margin: 0 0 0.25rem 0;
+    line-height: 1.3;
+}
+.class-card .class-info {
+    font-size: 0.6rem;
+    color: #64748b;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+.no-class {
+    text-align: center;
+    padding: 1rem 0.5rem;
+    color: #94a3b8;
+    font-size: 0.7rem;
+}
+
+/* All Classes */
+.all-classes {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+}
+.classes-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+.classes-header h3 {
+    font-size: 1rem;
+    color: #1e293b;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.classes-header h3 i {
+    color: #0d9488;
+}
+.classes-table {
+    overflow-x: auto;
+}
+.classes-table table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.classes-table th {
+    text-align: left;
+    padding: 0.75rem 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+}
+.classes-table td {
+    padding: 1rem;
+    font-size: 0.85rem;
+    color: #1e293b;
+    border-bottom: 1px solid #f1f5f9;
+}
+.day-badge {
+    background: #e0f2fe;
+    color: #0369a1;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.time-range {
+    color: #0d9488;
+    font-weight: 600;
+}
+.online-badge {
+    background: #fef3c7;
+    color: #d97706;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+.location-text {
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+.link-btn {
+    background: #0d9488;
+    color: #fff;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-decoration: none;
+    margin-left: 0.5rem;
+}
+.link-btn:hover {
+    background: #0f766e;
+    color: #fff;
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+}
+.empty-icon {
+    width: 64px;
+    height: 64px;
+    background: #f0fdfa;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1rem;
+}
+.empty-icon i {
+    font-size: 1.75rem;
+    color: #0d9488;
+}
+.empty-state h4 {
+    font-size: 1.1rem;
+    color: #1e293b;
+    margin-bottom: 0.5rem;
+}
+.empty-state p {
+    color: #64748b;
+    margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+    .week-grid {
+        display: none;
+    }
+    .today-class-item {
+        flex-direction: column;
+    }
+    .class-time {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 0.5rem;
+        padding-right: 0;
+        border-right: none;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid rgba(255,255,255,0.2);
+        margin-bottom: 0.5rem;
+    }
+}
+</style>
+{% endblock %}

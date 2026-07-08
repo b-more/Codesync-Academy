@@ -1,0 +1,476 @@
+{% extends "base.html" %}
+
+{% block title %}My Courses - Student Portal{% endblock %}
+{% block page_title %}My Courses{% endblock %}
+
+{% block content %}
+<!-- Stats Row -->
+<div class="mc-stats-row">
+    <div class="mc-stat-pill">
+        <div class="mc-stat-icon teal"><i class="bi bi-collection"></i></div>
+        <div class="mc-stat-info">
+            <span class="mc-stat-value">{{ enrollments|length }}</span>
+            <span class="mc-stat-label">Total Courses</span>
+        </div>
+    </div>
+    <div class="mc-stat-pill">
+        <div class="mc-stat-icon gold"><i class="bi bi-play-circle"></i></div>
+        <div class="mc-stat-info">
+            <span class="mc-stat-value">{{ enrollments|selectattr('status', 'equalto', 'active')|list|length }}</span>
+            <span class="mc-stat-label">In Progress</span>
+        </div>
+    </div>
+    <div class="mc-stat-pill">
+        <div class="mc-stat-icon success"><i class="bi bi-check-circle"></i></div>
+        <div class="mc-stat-info">
+            <span class="mc-stat-value">{{ enrollments|selectattr('status', 'equalto', 'completed')|list|length }}</span>
+            <span class="mc-stat-label">Completed</span>
+        </div>
+    </div>
+</div>
+
+<!-- Course Grid -->
+{% if enrollments %}
+<div class="mc-grid">
+    {% for enrollment in enrollments %}
+    <div class="mc-card" style="animation-delay: {{ loop.index0 * 0.1 }}s">
+        <div class="mc-card-header">
+            {% if enrollment.course and enrollment.course.thumbnail %}
+            <img src="{{ enrollment.course.thumbnail }}" alt="{{ enrollment.course.title }}" class="mc-card-img">
+            {% else %}
+            <div class="mc-card-placeholder">
+                <i class="bi bi-code-square"></i>
+            </div>
+            {% endif %}
+            <div class="mc-card-overlay"></div>
+            <div class="mc-card-badges">
+                <span class="mc-badge mc-badge-{{ enrollment.status }}">
+                    {% if enrollment.status == 'completed' %}
+                    <i class="bi bi-check-circle-fill"></i>
+                    {% elif enrollment.status == 'active' %}
+                    <i class="bi bi-play-circle-fill"></i>
+                    {% else %}
+                    <i class="bi bi-clock-fill"></i>
+                    {% endif %}
+                    {{ enrollment.status|capitalize }}
+                </span>
+                {% if enrollment.course and enrollment.course.difficulty_level %}
+                <span class="mc-badge mc-badge-level">{{ enrollment.course.difficulty_level|capitalize }}</span>
+                {% endif %}
+            </div>
+            <!-- Progress overlay bar at bottom of image -->
+            <div class="mc-img-progress">
+                <div class="mc-img-progress-fill {% if enrollment.progress_percentage == 100 %}complete{% endif %}" style="width: {{ enrollment.progress_percentage }}%"></div>
+            </div>
+        </div>
+        <div class="mc-card-body">
+            <h3 class="mc-card-title">{{ enrollment.course.title if enrollment.course else 'Course' }}</h3>
+            {% if enrollment.course and enrollment.course.short_description %}
+            <p class="mc-card-desc">{{ enrollment.course.short_description[:100] }}{% if enrollment.course.short_description|length > 100 %}...{% endif %}</p>
+            {% endif %}
+
+            <div class="mc-card-meta">
+                <span><i class="bi bi-calendar3"></i> {{ enrollment.enrolled_at[:10] }}</span>
+                {% if enrollment.course and enrollment.course.duration_hours %}
+                <span><i class="bi bi-clock"></i> {{ enrollment.course.duration_hours }}h</span>
+                {% endif %}
+            </div>
+
+            <div class="mc-progress-section">
+                <div class="mc-progress-header">
+                    <span class="mc-progress-label">Progress</span>
+                    <span class="mc-progress-value">{{ enrollment.progress_percentage }}%</span>
+                </div>
+                <div class="mc-progress-track">
+                    <div class="mc-progress-fill {% if enrollment.progress_percentage == 100 %}complete{% endif %}" style="width: {{ enrollment.progress_percentage }}%"></div>
+                </div>
+            </div>
+        </div>
+        <div class="mc-card-action">
+            {% if enrollment.status == 'completed' %}
+            <a href="{{ url_for('main.certificates') }}" class="btn-cs mc-btn-success">
+                <i class="bi bi-award-fill"></i> View Certificate
+            </a>
+            {% else %}
+            <a href="{{ url_for('main.course_view', enrollment_id=enrollment.id) }}" class="btn-cs btn-primary-cs">
+                <i class="bi bi-play-fill"></i> Continue Learning
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="mc-empty">
+    <div class="mc-empty-icon">
+        <i class="bi bi-journal-code"></i>
+    </div>
+    <h2>No Courses Yet</h2>
+    <p>Start your learning journey by enrolling in your first course</p>
+    <a href="https://codesyncacademy.com/courses" class="btn-cs btn-primary-cs mc-btn-lg">
+        <i class="bi bi-search"></i> Browse Courses
+    </a>
+</div>
+{% endif %}
+
+<style>
+/* ═══════════════════════════════════════════
+   MY COURSES PAGE
+   Uses base.html design system variables
+═══════════════════════════════════════════ */
+
+/* Stats Row */
+.mc-stats-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 28px;
+}
+.mc-stat-pill {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: white;
+    border-radius: 16px;
+    padding: 18px 20px;
+    border: 1px solid var(--cs-slate-200);
+    transition: all 0.3s ease;
+}
+.mc-stat-pill:hover {
+    box-shadow: var(--shadow-md);
+    border-color: var(--cs-slate-300);
+}
+.mc-stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+.mc-stat-icon.teal {
+    background: var(--cs-teal-100);
+    color: var(--cs-teal-700);
+}
+.mc-stat-icon.gold {
+    background: var(--cs-gold-100);
+    color: var(--cs-gold-500);
+}
+.mc-stat-icon.success {
+    background: rgba(16, 185, 129, 0.1);
+    color: var(--cs-success);
+}
+.mc-stat-info {
+    display: flex;
+    flex-direction: column;
+}
+.mc-stat-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--cs-slate-900);
+    line-height: 1.2;
+}
+.mc-stat-label {
+    font-size: 0.8rem;
+    color: var(--cs-slate-500);
+    font-weight: 500;
+}
+
+/* Course Grid */
+.mc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 20px;
+}
+
+/* Card Animation */
+@keyframes mcFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Course Card */
+.mc-card {
+    background: white;
+    border-radius: 20px;
+    border: 1px solid var(--cs-slate-200);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    animation: mcFadeUp 0.5s ease both;
+}
+.mc-card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-xl);
+    border-color: var(--cs-teal-300);
+}
+
+/* Card Image Header */
+.mc-card-header {
+    position: relative;
+    height: 170px;
+    overflow: hidden;
+    background: var(--gradient-sidebar);
+}
+.mc-card-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+}
+.mc-card:hover .mc-card-img {
+    transform: scale(1.08);
+}
+.mc-card-placeholder {
+    width: 100%;
+    height: 100%;
+    background: var(--gradient-teal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.mc-card-placeholder i {
+    font-size: 3rem;
+    color: rgba(255, 255, 255, 0.7);
+}
+.mc-card-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, rgba(15, 23, 42, 0.5) 0%, transparent 50%);
+    pointer-events: none;
+}
+
+/* Badges */
+.mc-card-badges {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    gap: 8px;
+    z-index: 2;
+}
+.mc-badge {
+    padding: 5px 12px;
+    border-radius: 50px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    letter-spacing: 0.02em;
+}
+.mc-badge-active {
+    background: rgba(20, 184, 166, 0.9);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(20, 184, 166, 0.3);
+}
+.mc-badge-completed {
+    background: rgba(16, 185, 129, 0.9);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+}
+.mc-badge-pending {
+    background: rgba(245, 158, 11, 0.9);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+}
+.mc-badge-level {
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--cs-slate-600);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* Image Progress Bar */
+.mc-img-progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: rgba(0, 0, 0, 0.3);
+    z-index: 2;
+}
+.mc-img-progress-fill {
+    height: 100%;
+    background: var(--gradient-gold);
+    transition: width 0.6s ease;
+}
+.mc-img-progress-fill.complete {
+    background: var(--cs-success);
+}
+
+/* Card Body */
+.mc-card-body {
+    padding: 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+.mc-card-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--cs-slate-900);
+    margin: 0 0 6px 0;
+    line-height: 1.4;
+}
+.mc-card-desc {
+    font-size: 0.85rem;
+    color: var(--cs-slate-500);
+    margin: 0 0 14px 0;
+    line-height: 1.6;
+}
+.mc-card-meta {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+.mc-card-meta span {
+    font-size: 0.78rem;
+    color: var(--cs-slate-500);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 500;
+}
+.mc-card-meta i {
+    color: var(--cs-teal-500);
+    font-size: 0.85rem;
+}
+
+/* Progress Section */
+.mc-progress-section {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--cs-slate-100);
+}
+.mc-progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+.mc-progress-label {
+    font-size: 0.78rem;
+    color: var(--cs-slate-500);
+    font-weight: 500;
+}
+.mc-progress-value {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--cs-teal-700);
+    font-family: var(--font-mono);
+}
+.mc-progress-track {
+    height: 6px;
+    background: var(--cs-slate-100);
+    border-radius: 3px;
+    overflow: hidden;
+}
+.mc-progress-fill {
+    height: 100%;
+    background: var(--gradient-teal);
+    border-radius: 3px;
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+}
+.mc-progress-fill.complete {
+    background: linear-gradient(90deg, var(--cs-success) 0%, #34d399 100%);
+}
+
+/* Card Action */
+.mc-card-action {
+    padding: 0 20px 20px;
+}
+.mc-card-action .btn-cs {
+    width: 100%;
+    justify-content: center;
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    gap: 8px;
+}
+.mc-btn-success {
+    background: linear-gradient(135deg, var(--cs-success) 0%, #34d399 100%);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+}
+.mc-btn-success:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+    color: #fff;
+}
+
+/* Empty State */
+.mc-empty {
+    text-align: center;
+    padding: 60px 24px;
+    background: white;
+    border-radius: 20px;
+    border: 1px solid var(--cs-slate-200);
+}
+.mc-empty-icon {
+    width: 100px;
+    height: 100px;
+    border-radius: 28px;
+    background: var(--cs-teal-50);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+}
+.mc-empty-icon i {
+    font-size: 2.5rem;
+    color: var(--cs-teal-400);
+}
+.mc-empty h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--cs-slate-900);
+    margin-bottom: 8px;
+}
+.mc-empty p {
+    color: var(--cs-slate-500);
+    margin-bottom: 28px;
+    max-width: 360px;
+    margin-left: auto;
+    margin-right: auto;
+    font-size: 0.95rem;
+}
+.mc-btn-lg {
+    padding: 14px 28px;
+    font-size: 1rem;
+    border-radius: 14px;
+}
+
+/* ═══════ Responsive ═══════ */
+@media (max-width: 768px) {
+    .mc-stats-row {
+        flex-direction: column;
+        gap: 10px;
+    }
+    .mc-grid {
+        grid-template-columns: 1fr;
+    }
+    .mc-card-header {
+        height: 150px;
+    }
+}
+@media (min-width: 769px) and (max-width: 1100px) {
+    .mc-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+</style>
+{% endblock %}

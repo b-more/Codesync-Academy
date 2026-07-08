@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}{% if expense %}Edit{% else %}Add{% endif %} Expense{% endblock %}
+{% block page_title %}{% if expense %}Edit{% else %}Add New{% endif %} Expense{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-receipt me-2"></i>
+                        {% if expense %}Edit Expense{% else %}Record New Expense{% endif %}
+                    </h5>
+                    <a href="{{ url_for('main.expenses') }}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-left me-1"></i>Back
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row g-3">
+                        <!-- Category -->
+                        <div class="col-md-6">
+                            <label class="form-label">Category <span class="text-danger">*</span></label>
+                            <select class="form-select" name="category_id" required>
+                                <option value="">Select Category</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}"
+                                    {% if expense and expense.category_id == cat.id %}selected{% endif %}>
+                                    {{ cat.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Amount -->
+                        <div class="col-md-6">
+                            <label class="form-label">Amount (ZMW) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">K</span>
+                                <input type="number" class="form-control" name="amount" step="0.01" min="0.01"
+                                       value="{{ expense.amount if expense else '' }}" required>
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="col-12">
+                            <label class="form-label">Description <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="description" maxlength="500"
+                                   value="{{ expense.description if expense else '' }}"
+                                   placeholder="Brief description of the expense" required>
+                        </div>
+
+                        <!-- Vendor -->
+                        <div class="col-md-6">
+                            <label class="form-label">Vendor/Supplier</label>
+                            <input type="text" class="form-control" name="vendor"
+                                   value="{{ expense.vendor if expense else '' }}"
+                                   placeholder="Company or person paid">
+                        </div>
+
+                        <!-- Reference Number -->
+                        <div class="col-md-6">
+                            <label class="form-label">Reference/Invoice Number</label>
+                            <input type="text" class="form-control" name="reference_number"
+                                   value="{{ expense.reference_number if expense else '' }}"
+                                   placeholder="Invoice or receipt number">
+                        </div>
+
+                        <!-- Date -->
+                        <div class="col-md-4">
+                            <label class="form-label">Expense Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="expense_date"
+                                   value="{{ expense.expense_date if expense else '' }}" required>
+                        </div>
+
+                        <!-- Payment Method -->
+                        <div class="col-md-4">
+                            <label class="form-label">Payment Method</label>
+                            <select class="form-select" name="payment_method">
+                                <option value="cash" {% if expense and expense.payment_method == 'cash' %}selected{% endif %}>Cash</option>
+                                <option value="bank_transfer" {% if expense and expense.payment_method == 'bank_transfer' %}selected{% endif %}>Bank Transfer</option>
+                                <option value="cheque" {% if expense and expense.payment_method == 'cheque' %}selected{% endif %}>Cheque</option>
+                                <option value="mobile_money" {% if expense and expense.payment_method == 'mobile_money' %}selected{% endif %}>Mobile Money</option>
+                                <option value="credit_card" {% if expense and expense.payment_method == 'credit_card' %}selected{% endif %}>Credit Card</option>
+                            </select>
+                        </div>
+
+                        <!-- Payment Status -->
+                        <div class="col-md-4">
+                            <label class="form-label">Payment Status</label>
+                            <select class="form-select" name="payment_status">
+                                <option value="paid" {% if expense and expense.payment_status == 'paid' %}selected{% endif %}>Paid</option>
+                                <option value="pending" {% if expense and expense.payment_status == 'pending' %}selected{% endif %}>Pending</option>
+                                <option value="partial" {% if expense and expense.payment_status == 'partial' %}selected{% endif %}>Partial</option>
+                            </select>
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="col-12">
+                            <label class="form-label">Notes</label>
+                            <textarea class="form-control" name="notes" rows="3"
+                                      placeholder="Additional notes or details...">{{ expense.notes if expense else '' }}</textarea>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('main.expenses') }}" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle me-1"></i>
+                            {% if expense %}Update{% else %}Save{% endif %} Expense
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

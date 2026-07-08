@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Login{% endblock %}
+
+{% block auth_content %}
+<div class="login-page">
+    <div class="login-container">
+        <!-- Left Panel - Branding -->
+        <div class="login-branding">
+            <div class="branding-content">
+                <div class="logo-section">
+                    <div class="logo-icon">
+                        <i class="bi bi-code-square"></i>
+                    </div>
+                    <h1>CodeSync Academy</h1>
+                    <p class="tagline">Administration Portal</p>
+                </div>
+                <div class="features-list">
+                    <div class="feature-item">
+                        <i class="bi bi-people-fill"></i>
+                        <span>Manage Students & Instructors</span>
+                    </div>
+                    <div class="feature-item">
+                        <i class="bi bi-journal-richtext"></i>
+                        <span>Course Content Management</span>
+                    </div>
+                    <div class="feature-item">
+                        <i class="bi bi-bar-chart-fill"></i>
+                        <span>Analytics & Reports</span>
+                    </div>
+                    <div class="feature-item">
+                        <i class="bi bi-gear-fill"></i>
+                        <span>System Configuration</span>
+                    </div>
+                </div>
+                <div class="branding-footer">
+                    <small>&copy; 2024 CodeSync Academy. All rights reserved.</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel - Login Form -->
+        <div class="login-form-panel">
+            <div class="login-form-container">
+                <div class="mobile-logo d-lg-none text-center mb-4">
+                    <div class="logo-icon-sm">
+                        <i class="bi bi-code-square"></i>
+                    </div>
+                    <h4 class="mt-2 mb-0">CodeSync Academy</h4>
+                    <small class="text-muted">Administration Portal</small>
+                </div>
+
+                <div class="welcome-text">
+                    <h2>Welcome back</h2>
+                    <p class="text-muted">Sign in to access the admin dashboard</p>
+                </div>
+
+                <form method="POST" id="loginForm">
+                    <div class="mb-4">
+                        <label class="form-label">Email Address</label>
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text bg-light border-end-0">
+                                <i class="bi bi-envelope text-muted"></i>
+                            </span>
+                            <input type="email" name="email" class="form-control border-start-0 ps-0"
+                                   placeholder="admin@codesync.edu" required autofocus>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label mb-0">Password</label>
+                            <a href="#" class="text-primary text-decoration-none small">Forgot password?</a>
+                        </div>
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text bg-light border-end-0">
+                                <i class="bi bi-lock text-muted"></i>
+                            </span>
+                            <input type="password" name="password" id="passwordInput"
+                                   class="form-control border-start-0 border-end-0 ps-0"
+                                   placeholder="Enter your password" required>
+                            <button type="button" class="input-group-text bg-light border-start-0"
+                                    onclick="togglePassword()" id="togglePasswordBtn">
+                                <i class="bi bi-eye text-muted" id="togglePasswordIcon"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="remember" id="rememberMe">
+                            <label class="form-check-label text-muted" for="rememberMe">
+                                Keep me signed in for 30 days
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100 mb-4" id="loginBtn">
+                        <span class="btn-text">Sign In</span>
+                        <span class="btn-loader d-none">
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                            Authenticating...
+                        </span>
+                    </button>
+
+                    <div class="security-notice">
+                        <div class="d-flex align-items-center justify-content-center text-muted small">
+                            <i class="bi bi-shield-check me-2"></i>
+                            <span>Secured with 256-bit SSL encryption</span>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="login-footer mt-4 pt-4 border-top">
+                    <div class="d-flex justify-content-center gap-4 small">
+                        <a href="#" class="text-muted text-decoration-none">Privacy Policy</a>
+                        <a href="#" class="text-muted text-decoration-none">Terms of Service</a>
+                        <a href="#" class="text-muted text-decoration-none">Help</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.login-page {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+}
+
+.login-container {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Left Branding Panel */
+.login-branding {
+    flex: 0 0 45%;
+    background: linear-gradient(135deg, #1a2744 0%, #2d4a7c 100%);
+    display: none;
+    position: relative;
+    overflow: hidden;
+}
+
+.login-branding::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    animation: float 30s linear infinite;
+}
+
+@keyframes float {
+    0% { transform: translate(0, 0); }
+    100% { transform: translate(30px, 30px); }
+}
+
+.branding-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+    padding: 3rem;
+    color: white;
+}
+
+.logo-section {
+    margin-bottom: 3rem;
+}
+
+.logo-icon {
+    width: 80px;
+    height: 80px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    margin-bottom: 1.5rem;
+    backdrop-filter: blur(10px);
+}
+
+.logo-section h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.tagline {
+    font-size: 1.1rem;
+    opacity: 0.8;
+}
+
+.features-list {
+    margin-bottom: 3rem;
+}
+
+.feature-item {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem 0;
+    opacity: 0.9;
+}
+
+.feature-item i {
+    width: 40px;
+    height: 40px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 1rem;
+    font-size: 1.1rem;
+}
+
+.branding-footer {
+    opacity: 0.6;
+}
+
+/* Right Form Panel */
+.login-form-panel {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: white;
+}
+
+.login-form-container {
+    width: 100%;
+    max-width: 420px;
+}
+
+.logo-icon-sm {
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #1a2744 0%, #2d4a7c 100%);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.75rem;
+    margin: 0 auto;
+}
+
+.welcome-text h2 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #1a2744;
+    margin-bottom: 0.5rem;
+}
+
+.welcome-text {
+    margin-bottom: 2rem;
+}
+
+/* Form Styling */
+.input-group-text {
+    background: #f8f9fa;
+    border-color: #e9ecef;
+}
+
+.form-control {
+    border-color: #e9ecef;
+}
+
+.form-control:focus {
+    border-color: #1a2744;
+    box-shadow: 0 0 0 3px rgba(26, 39, 68, 0.1);
+}
+
+.input-group:focus-within .input-group-text {
+    border-color: #1a2744;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #1a2744 0%, #2d4a7c 100%);
+    border: none;
+    padding: 0.875rem 1.5rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, #2d4a7c 0%, #1a2744 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(26, 39, 68, 0.3);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+.security-notice {
+    padding: 0.75rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+}
+
+/* Responsive */
+@media (min-width: 992px) {
+    .login-branding {
+        display: block;
+    }
+
+    .login-form-panel {
+        background: #fff;
+        box-shadow: -10px 0 40px rgba(0,0,0,0.05);
+    }
+}
+
+@media (max-width: 576px) {
+    .login-form-panel {
+        padding: 1.5rem;
+    }
+
+    .login-form-container {
+        max-width: 100%;
+    }
+}
+
+/* Loading state */
+.btn-primary.loading .btn-text {
+    display: none;
+}
+
+.btn-primary.loading .btn-loader {
+    display: inline-block !important;
+}
+
+.btn-primary.loading {
+    pointer-events: none;
+    opacity: 0.8;
+}
+</style>
+
+<script>
+function togglePassword() {
+    const input = document.getElementById('passwordInput');
+    const icon = document.getElementById('togglePasswordIcon');
+
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('bi-eye');
+        icon.classList.add('bi-eye-slash');
+    } else {
+        input.type = 'password';
+        icon.classList.remove('bi-eye-slash');
+        icon.classList.add('bi-eye');
+    }
+}
+
+// Form submission with loading state
+document.getElementById('loginForm').addEventListener('submit', function(e) {
+    const btn = document.getElementById('loginBtn');
+    btn.classList.add('loading');
+});
+
+// Add input animations
+document.querySelectorAll('.form-control').forEach(input => {
+    input.addEventListener('focus', function() {
+        this.closest('.input-group').classList.add('focused');
+    });
+    input.addEventListener('blur', function() {
+        this.closest('.input-group').classList.remove('focused');
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,972 @@
+{% extends "base.html" %}
+{% block title %}Make Payment - {{ course.title }}{% endblock %}
+{% block page_title %}Course Payment{% endblock %}
+
+{% block content %}
+<div class="payment-container">
+    <!-- Header -->
+    <div class="payment-header">
+        <a href="{{ url_for('main.dashboard') }}" class="back-link">
+            <i class="bi bi-arrow-left"></i> Back to Dashboard
+        </a>
+        <h1><i class="bi bi-credit-card"></i> Make Payment</h1>
+    </div>
+
+    <div class="payment-grid">
+        <!-- Payment Form -->
+        <div class="payment-main">
+            <div class="card payment-card">
+                <div class="card-header">
+                    <h2><i class="bi bi-wallet2"></i> Select Payment Method</h2>
+                </div>
+                <div class="card-body">
+                    <!-- Payment Method Selection -->
+                    <div class="payment-methods">
+                        <div class="method-card" data-method="mobile_money" onclick="selectPaymentMethod('mobile_money')">
+                            <div class="method-icon">
+                                <i class="bi bi-phone"></i>
+                            </div>
+                            <div class="method-info">
+                                <h4>Mobile Money</h4>
+                                <p>Pay with MTN, Airtel, or Zamtel</p>
+                            </div>
+                            <div class="method-check">
+                                <i class="bi bi-check-circle-fill"></i>
+                            </div>
+                        </div>
+
+                        <div class="method-card" data-method="bank_transfer" onclick="selectPaymentMethod('bank_transfer')">
+                            <div class="method-icon">
+                                <i class="bi bi-bank"></i>
+                            </div>
+                            <div class="method-info">
+                                <h4>Bank Transfer</h4>
+                                <p>Transfer to our bank account</p>
+                            </div>
+                            <div class="method-check">
+                                <i class="bi bi-check-circle-fill"></i>
+                            </div>
+                        </div>
+
+                        <div class="method-card" data-method="cash" onclick="selectPaymentMethod('cash')">
+                            <div class="method-icon">
+                                <i class="bi bi-cash-stack"></i>
+                            </div>
+                            <div class="method-info">
+                                <h4>Cash Payment</h4>
+                                <p>Pay in person at our office</p>
+                            </div>
+                            <div class="method-check">
+                                <i class="bi bi-check-circle-fill"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mobile Money Form -->
+                    <div class="payment-form d-none" id="mobileMoneyForm">
+                        <h5><i class="bi bi-phone me-2"></i>Enter Your Mobile Number</h5>
+                        <p class="text-muted">You'll receive a payment prompt on your phone.</p>
+                        <form id="mobileMoneyForm">
+                            <div class="form-group">
+                                <label class="form-label">Mobile Number</label>
+                                <input type="tel" class="form-control" id="mobileNumber" 
+                                       placeholder="e.g., 0977123456" required
+                                       pattern="^0[79][0-9]{8}$">
+                                <div class="form-text">Enter your mobile money registered number (e.g., 0977123456)</div>
+                            </div>
+                            <button type="submit" class="btn-pay" id="payMobileBtn">
+                                <i class="bi bi-send me-2"></i>Pay K{{ course.price }}
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Bank Transfer Form -->
+                    <div class="payment-form d-none" id="bankTransferForm">
+                        <h5><i class="bi bi-bank me-2"></i>Bank Transfer Details</h5>
+                        <p class="text-muted">Transfer the exact amount and upload your proof of payment.</p>
+
+                        <div class="bank-details-card">
+                            <div class="bank-detail">
+                                <span class="label">Bank Name</span>
+                                <span class="value">Zanaco Bank Zambia</span>
+                            </div>
+                            <div class="bank-detail">
+                                <span class="label">Account Name</span>
+                                <span class="value">CodeSync Academy Limited</span>
+                            </div>
+                            <div class="bank-detail">
+                                <span class="label">Account Number</span>
+                                <span class="value">1234567890123</span>
+                                <button type="button" class="btn-copy" onclick="copyToClipboard('1234567890123')">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </div>
+                            <div class="bank-detail">
+                                <span class="label">Branch</span>
+                                <span class="value">Lusaka Main Branch</span>
+                            </div>
+                            <div class="bank-detail highlight">
+                                <span class="label">Reference</span>
+                                <span class="value" id="bankReference">-</span>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-warning mt-3">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            Please use the Reference Number above when making your transfer. This helps us identify your payment.
+                        </div>
+
+                        <button type="button" class="btn-pay" onclick="initiateBankTransfer()">
+                            <i class="bi bi-check-lg me-2"></i>I've Made the Transfer
+                        </button>
+                    </div>
+
+                    <!-- Cash Payment Form -->
+                    <div class="payment-form d-none" id="cashForm">
+                        <h5><i class="bi bi-cash-stack me-2"></i>Cash Payment</h5>
+                        <p class="text-muted">Visit our office to make a cash payment.</p>
+
+                        <div class="office-details">
+                            <div class="office-info">
+                                <i class="bi bi-geo-alt fs-3 text-primary"></i>
+                                <div>
+                                    <strong>CodeSync Academy Office</strong>
+                                    <p>Plot 123, Cairo Road<br>Lusaka, Zambia</p>
+                                </div>
+                            </div>
+                            <div class="office-info">
+                                <i class="bi bi-clock fs-3 text-primary"></i>
+                                <div>
+                                    <strong>Office Hours</strong>
+                                    <p>Monday - Friday: 8:00 AM - 5:00 PM<br>Saturday: 9:00 AM - 1:00 PM</p>
+                                </div>
+                            </div>
+                            <div class="office-info">
+                                <i class="bi bi-telephone fs-3 text-primary"></i>
+                                <div>
+                                    <strong>Contact</strong>
+                                    <p>+260 977 123 456<br>info@codesyncacademy.com</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn-pay" onclick="initiateCashPayment()">
+                            <i class="bi bi-check-lg me-2"></i>I'll Visit the Office
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Proof Section (shown after initiating bank/cash payment) -->
+            <div class="card upload-card d-none" id="uploadSection">
+                <div class="card-header">
+                    <h2><i class="bi bi-cloud-upload"></i> Upload Proof of Payment</h2>
+                </div>
+                <div class="card-body">
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <input type="hidden" id="paymentId" name="payment_id">
+
+                        <div class="upload-zone" id="uploadZone">
+                            <div class="upload-icon">
+                                <i class="bi bi-cloud-arrow-up"></i>
+                            </div>
+                            <div class="upload-text">
+                                <strong>Drag and drop your receipt here</strong>
+                                <br><small>or click to browse (JPG, PNG, PDF - Max 5MB)</small>
+                            </div>
+                            <input type="file" id="proofFile" name="proof_file" 
+                                   accept=".jpg,.jpeg,.png,.pdf" class="d-none">
+                        </div>
+                        <div id="filePreview" class="file-preview"></div>
+
+                        <div class="form-group mt-3">
+                            <label class="form-label">Notes (Optional)</label>
+                            <textarea class="form-control" id="proofNotes" name="notes" rows="2"
+                                      placeholder="Any additional information about your payment..."></textarea>
+                        </div>
+
+                        <button type="submit" class="btn-pay" id="uploadBtn" disabled>
+                            <i class="bi bi-upload me-2"></i>Submit Proof of Payment
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Summary Sidebar -->
+        <div class="payment-sidebar">
+            <div class="card summary-card">
+                <div class="card-header">
+                    <h3><i class="bi bi-receipt"></i> Order Summary</h3>
+                </div>
+                <div class="card-body">
+                    <div class="course-preview">
+                        {% if course.thumbnail_url %}
+                        <img src="{{ course.thumbnail_url }}" alt="{{ course.title }}" class="course-thumb">
+                        {% else %}
+                        <div class="course-thumb-placeholder">
+                            <i class="bi bi-book"></i>
+                        </div>
+                        {% endif %}
+                        <div class="course-info">
+                            <h4>{{ course.title }}</h4>
+                            <p class="text-muted">{{ course.category }}</p>
+                        </div>
+                    </div>
+
+                    <div class="price-breakdown">
+                        <div class="price-row">
+                            <span>Course Price</span>
+                            <span>K{{ course.price }}</span>
+                        </div>
+                        {% if course.discount_percentage %}
+                        <div class="price-row discount">
+                            <span>Discount ({{ course.discount_percentage }}%)</span>
+                            <span>-K{{ (course.price * course.discount_percentage / 100)|round(2) }}</span>
+                        </div>
+                        {% endif %}
+                        <div class="price-row total">
+                            <span>Total</span>
+                            <span class="total-amount">K{{ course.price - (course.price * (course.discount_percentage or 0) / 100)|round(2) }}</span>
+                        </div>
+                    </div>
+
+                    <div class="payment-info">
+                        <div class="info-item">
+                            <i class="bi bi-shield-check"></i>
+                            <span>Secure Payment</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-clock-history"></i>
+                            <span>Instant Access</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                            <span>7-Day Refund Policy</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reference Number Card (shown after initiating) -->
+            <div class="card reference-card d-none" id="referenceCard">
+                <div class="card-body text-center">
+                    <i class="bi bi-hash fs-1 text-primary"></i>
+                    <h5 class="mt-2">Your Payment Reference</h5>
+                    <div class="reference-number" id="referenceNumber">-</div>
+                    <small class="text-muted">Use this reference for your payment</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Success Modal -->
+<div class="modal fade" id="successModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center py-5">
+                <div class="success-icon">
+                    <i class="bi bi-check-circle-fill"></i>
+                </div>
+                <h4 class="mt-3" id="successTitle">Payment Submitted!</h4>
+                <p class="text-muted" id="successMessage">Your payment is being processed.</p>
+                <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary">
+                    <i class="bi bi-house me-2"></i>Go to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Processing Modal -->
+<div class="modal fade" id="processingModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center py-5">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <h5 id="processingTitle">Processing Payment...</h5>
+                <p class="text-muted" id="processingMessage">Please check your phone for the payment prompt.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.payment-container {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.payment-header {
+    margin-bottom: 2rem;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--primary);
+    font-size: 0.875rem;
+    text-decoration: none;
+    margin-bottom: 0.5rem;
+}
+
+.payment-header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.payment-grid {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 1.5rem;
+}
+
+/* Cards */
+.card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.card-header {
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.card-header h2, .card-header h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.card-body {
+    padding: 1.25rem;
+}
+
+/* Payment Methods */
+.payment-methods {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.method-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.method-card:hover {
+    border-color: var(--primary);
+    background: rgba(13, 148, 136, 0.05);
+}
+
+.method-card.selected {
+    border-color: var(--primary);
+    background: rgba(13, 148, 136, 0.1);
+}
+
+.method-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    background: #f3f4f6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: #6b7280;
+}
+
+.method-card.selected .method-icon {
+    background: var(--primary);
+    color: #fff;
+}
+
+.method-info h4 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.method-info p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.method-check {
+    margin-left: auto;
+    font-size: 1.25rem;
+    color: var(--primary);
+    opacity: 0;
+}
+
+.method-card.selected .method-check {
+    opacity: 1;
+}
+
+/* Payment Forms */
+.payment-form {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.payment-form h5 {
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+
+.form-group {
+    margin-bottom: 1rem;
+}
+
+.form-label {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.form-control {
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+
+.btn-pay {
+    width: 100%;
+    padding: 0.875rem;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1rem;
+}
+
+.btn-pay:hover {
+    background: var(--primary-dark);
+}
+
+.btn-pay:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+}
+
+/* Bank Details */
+.bank-details-card {
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 1rem;
+}
+
+.bank-detail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.bank-detail:last-child {
+    border-bottom: none;
+}
+
+.bank-detail .label {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.bank-detail .value {
+    font-weight: 600;
+}
+
+.bank-detail.highlight {
+    background: #e0f2fe;
+    margin: 0.5rem -1rem -1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0 0 8px 8px;
+}
+
+.btn-copy {
+    background: none;
+    border: none;
+    color: var(--primary);
+    cursor: pointer;
+    padding: 0.25rem;
+}
+
+/* Office Details */
+.office-details {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 1rem;
+}
+
+.office-info {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.office-info p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+/* Upload Section */
+.upload-card {
+    margin-top: 1.5rem;
+}
+
+.upload-zone {
+    border: 2px dashed var(--border-color);
+    border-radius: 12px;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.upload-zone:hover {
+    border-color: var(--primary);
+    background: rgba(13, 148, 136, 0.05);
+}
+
+.upload-zone.has-file {
+    border-color: var(--success);
+    background: rgba(16, 185, 129, 0.05);
+}
+
+.upload-icon {
+    font-size: 3rem;
+    color: var(--text-muted);
+}
+
+.file-preview {
+    margin-top: 1rem;
+}
+
+/* Summary Card */
+.summary-card {
+    position: sticky;
+    top: 1rem;
+}
+
+.course-preview {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.course-thumb {
+    width: 80px;
+    height: 60px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.course-thumb-placeholder {
+    width: 80px;
+    height: 60px;
+    border-radius: 8px;
+    background: var(--primary-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: var(--primary);
+}
+
+.course-info h4 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.price-breakdown {
+    border-top: 1px solid var(--border-color);
+    padding-top: 1rem;
+}
+
+.price-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+}
+
+.price-row.discount {
+    color: var(--success);
+}
+
+.price-row.total {
+    border-top: 1px solid var(--border-color);
+    margin-top: 0.5rem;
+    padding-top: 1rem;
+    font-weight: 700;
+}
+
+.total-amount {
+    font-size: 1.25rem;
+    color: var(--primary);
+}
+
+.payment-info {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.info-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+}
+
+.info-item i {
+    color: var(--success);
+}
+
+/* Reference Card */
+.reference-card {
+    margin-top: 1rem;
+}
+
+.reference-number {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--primary);
+    font-family: monospace;
+    background: #f8fafc;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    margin: 0.5rem 0;
+}
+
+/* Success Modal */
+.success-icon {
+    width: 80px;
+    height: 80px;
+    background: #d1fae5;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+}
+
+.success-icon i {
+    font-size: 3rem;
+    color: var(--success);
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+    .payment-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .payment-sidebar {
+        order: -1;
+    }
+
+    .summary-card {
+        position: static;
+    }
+}
+</style>
+
+<script>
+const courseId = '{{ course.id }}';
+const coursePrice = {{ course.price - (course.price * (course.discount_percentage or 0) / 100) }};
+let selectedMethod = null;
+let currentPaymentId = null;
+
+function selectPaymentMethod(method) {
+    selectedMethod = method;
+
+    // Update UI
+    document.querySelectorAll('.method-card').forEach(card => {
+        card.classList.remove('selected');
+        if (card.dataset.method === method) {
+            card.classList.add('selected');
+        }
+    });
+
+    // Show/hide forms
+    document.getElementById('mobileMoneyForm').classList.add('d-none');
+    document.getElementById('bankTransferForm').classList.add('d-none');
+    document.getElementById('cashForm').classList.add('d-none');
+    document.getElementById('uploadSection').classList.add('d-none');
+
+    if (method === 'mobile_money') {
+        document.getElementById('mobileMoneyForm').classList.remove('d-none');
+    } else if (method === 'bank_transfer') {
+        document.getElementById('bankTransferForm').classList.remove('d-none');
+    } else if (method === 'cash') {
+        document.getElementById('cashForm').classList.remove('d-none');
+    }
+}
+
+// Mobile Money Payment
+document.getElementById('mobileMoneyForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const mobileNumber = document.getElementById('mobileNumber').value;
+    const processingModal = new bootstrap.Modal(document.getElementById('processingModal'));
+    processingModal.show();
+
+    try {
+        const response = await fetch('/api/payments/initiate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                course_id: courseId,
+                amount: coursePrice,
+                payment_method: 'mobile_money',
+                mobile_number: mobileNumber
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            currentPaymentId = data.id;
+            document.getElementById('referenceNumber').textContent = data.reference_number;
+            document.getElementById('referenceCard').classList.remove('d-none');
+
+            // Poll for payment status
+            pollPaymentStatus(data.id);
+        } else {
+            processingModal.hide();
+            alert(data.detail || 'Payment initiation failed');
+        }
+    } catch (error) {
+        processingModal.hide();
+        alert('Error initiating payment');
+        console.error(error);
+    }
+});
+
+async function pollPaymentStatus(paymentId) {
+    const maxAttempts = 60; // 5 minutes max
+    let attempts = 0;
+
+    const checkStatus = async () => {
+        try {
+            const response = await fetch(`/api/payments/${paymentId}/check-status`);
+            const data = await response.json();
+
+            if (data.status === 'completed') {
+                bootstrap.Modal.getInstance(document.getElementById('processingModal')).hide();
+                document.getElementById('successTitle').textContent = 'Payment Successful!';
+                document.getElementById('successMessage').textContent = 'Your enrollment has been activated. You can now access the course.';
+                new bootstrap.Modal(document.getElementById('successModal')).show();
+                return;
+            }
+
+            if (data.status === 'failed') {
+                bootstrap.Modal.getInstance(document.getElementById('processingModal')).hide();
+                alert('Payment failed. Please try again.');
+                return;
+            }
+
+            attempts++;
+            if (attempts < maxAttempts) {
+                setTimeout(checkStatus, 5000); // Check every 5 seconds
+            } else {
+                bootstrap.Modal.getInstance(document.getElementById('processingModal')).hide();
+                alert('Payment is still processing. Please check your payment history for updates.');
+            }
+        } catch (error) {
+            console.error('Error checking status:', error);
+        }
+    };
+
+    setTimeout(checkStatus, 5000);
+}
+
+// Bank Transfer Payment
+async function initiateBankTransfer() {
+    try {
+        const response = await fetch('/api/payments/initiate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                course_id: courseId,
+                amount: coursePrice,
+                payment_method: 'bank_transfer'
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            currentPaymentId = data.id;
+            document.getElementById('paymentId').value = data.id;
+            document.getElementById('bankReference').textContent = data.reference_number;
+            document.getElementById('referenceNumber').textContent = data.reference_number;
+            document.getElementById('referenceCard').classList.remove('d-none');
+            document.getElementById('uploadSection').classList.remove('d-none');
+        } else {
+            alert(data.detail || 'Payment initiation failed');
+        }
+    } catch (error) {
+        alert('Error initiating payment');
+        console.error(error);
+    }
+}
+
+// Cash Payment
+async function initiateCashPayment() {
+    try {
+        const response = await fetch('/api/payments/initiate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                course_id: courseId,
+                amount: coursePrice,
+                payment_method: 'cash'
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            currentPaymentId = data.id;
+            document.getElementById('paymentId').value = data.id;
+            document.getElementById('referenceNumber').textContent = data.reference_number;
+            document.getElementById('referenceCard').classList.remove('d-none');
+            document.getElementById('uploadSection').classList.remove('d-none');
+        } else {
+            alert(data.detail || 'Payment initiation failed');
+        }
+    } catch (error) {
+        alert('Error initiating payment');
+        console.error(error);
+    }
+}
+
+// File Upload
+const uploadZone = document.getElementById('uploadZone');
+const proofFile = document.getElementById('proofFile');
+const filePreview = document.getElementById('filePreview');
+const uploadBtn = document.getElementById('uploadBtn');
+
+uploadZone.addEventListener('click', () => proofFile.click());
+
+uploadZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadZone.classList.add('dragover');
+});
+
+uploadZone.addEventListener('dragleave', () => {
+    uploadZone.classList.remove('dragover');
+});
+
+uploadZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) {
+        proofFile.files = e.dataTransfer.files;
+        showFilePreview(e.dataTransfer.files[0]);
+    }
+});
+
+proofFile.addEventListener('change', () => {
+    if (proofFile.files.length) {
+        showFilePreview(proofFile.files[0]);
+    }
+});
+
+function showFilePreview(file) {
+    uploadZone.classList.add('has-file');
+    filePreview.innerHTML = `
+        <div class="alert alert-success d-flex align-items-center">
+            <i class="bi bi-file-earmark-check me-2"></i>
+            <span>${file.name} (${formatFileSize(file.size)})</span>
+        </div>
+    `;
+    uploadBtn.disabled = false;
+}
+
+function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+// Upload Form Submit
+document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const formData = new FormData();
+    formData.append('file', proofFile.files[0]);
+    formData.append('notes', document.getElementById('proofNotes').value);
+
+    uploadBtn.disabled = true;
+    uploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Uploading...';
+
+    try {
+        const response = await fetch(`/api/payments/${currentPaymentId}/upload-proof`, {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            document.getElementById('successTitle').textContent = 'Proof Uploaded!';
+            document.getElementById('successMessage').textContent = 'Your payment proof has been submitted. We will review it and activate your enrollment within 24 hours.';
+            new bootstrap.Modal(document.getElementById('successModal')).show();
+        } else {
+            alert(data.detail || 'Upload failed');
+            uploadBtn.disabled = false;
+            uploadBtn.innerHTML = '<i class="bi bi-upload me-2"></i>Submit Proof of Payment';
+        }
+    } catch (error) {
+        alert('Error uploading proof');
+        console.error(error);
+        uploadBtn.disabled = false;
+        uploadBtn.innerHTML = '<i class="bi bi-upload me-2"></i>Submit Proof of Payment';
+    }
+});
+
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text);
+    alert('Copied to clipboard!');
+}
+</script>
+{% endblock %}

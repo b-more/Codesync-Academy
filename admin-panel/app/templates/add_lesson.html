@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}Add Lesson{% endblock %}
+{% block page_title %}Add Lesson{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-file-earmark-plus text-success me-2"></i>Add New Lesson</h5>
+                <p class="text-muted small mb-0 mt-1">Create a lesson and attach it to a module</p>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('main.add_lesson') }}" enctype="multipart/form-data">
+                    <input type="hidden" name="content_type" id="contentType" value="video">
+
+                    <!-- Course & Module Selection -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label">Select Course <span class="text-danger">*</span></label>
+                            <select class="form-select" name="course_id" required id="courseSelect" onchange="updateModules()">
+                                <option value="">-- Choose a course --</option>
+                                {% for course in courses %}
+                                <option value="{{ course.id }}" data-modules='{{ course.modules | tojson }}'>{{ course.title }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Select Module <span class="text-danger">*</span></label>
+                            <select class="form-select" name="module_id" required id="moduleSelect" disabled>
+                                <option value="">-- First select a course --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- Lesson Details -->
+                    <div class="mb-3">
+                        <label class="form-label">Lesson Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="title" required placeholder="e.g., Introduction to Variables" maxlength="200">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="2" placeholder="Brief description of this lesson"></textarea>
+                    </div>
+
+                    <!-- Content Type Selection -->
+                    <div class="mb-4">
+                        <label class="form-label d-block">Content Type <span class="text-danger">*</span></label>
+                        <ul class="nav content-type-tabs">
+                            <li class="nav-item">
+                                <button type="button" class="nav-link active" onclick="switchContentType('video')">
+                                    <i class="bi bi-play-circle me-1"></i> Video
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button type="button" class="nav-link" onclick="switchContentType('pdf')">
+                                    <i class="bi bi-file-pdf me-1"></i> PDF
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button type="button" class="nav-link" onclick="switchContentType('text')">
+                                    <i class="bi bi-file-text me-1"></i> Text
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Video Content -->
+                    <div id="videoContent" class="content-section">
+                        <div class="card bg-light border-0 mb-3">
+                            <div class="card-body">
+                                <label class="form-label">Video URL</label>
+                                <input type="text" class="form-control" name="content_url" placeholder="https://www.youtube.com/embed/VIDEO_ID">
+                                <div class="form-text">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    For YouTube: use embed format (https://www.youtube.com/embed/VIDEO_ID)<br>
+                                    For Vimeo: use embed format (https://player.vimeo.com/video/VIDEO_ID)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PDF Content -->
+                    <div id="pdfContent" class="content-section d-none">
+                        <div class="card bg-light border-0 mb-3">
+                            <div class="card-body">
+                                <label class="form-label">PDF URL</label>
+                                <input type="text" class="form-control" name="pdf_url" placeholder="https://example.com/document.pdf">
+                                <div class="form-text">Enter the URL to your PDF file</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Text Content -->
+                    <div id="textContent" class="content-section d-none">
+                        <div class="card bg-light border-0 mb-3">
+                            <div class="card-body">
+                                <label class="form-label">Lesson Content <span class="text-danger">*</span></label>
+                                <textarea class="form-control" name="content_text" rows="10" placeholder="Enter your lesson content here. HTML formatting is supported."></textarea>
+                                <div class="form-text">HTML formatting is supported for rich text content</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- Additional Settings -->
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Duration (minutes)</label>
+                            <input type="number" class="form-control" name="duration_minutes" min="1" placeholder="e.g., 15">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Order Index</label>
+                            <input type="number" class="form-control" name="order_index" value="0" min="0">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label d-block">&nbsp;</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="is_preview" id="isPreview">
+                                <label class="form-check-label" for="isPreview">
+                                    <i class="bi bi-eye me-1"></i> Allow Preview
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="is_locked" id="isLocked" checked>
+                        <label class="form-check-label" for="isLocked">
+                            <i class="bi bi-lock me-1"></i> Locked (requires sequential progress)
+                        </label>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+                        <a href="{{ url_for('main.courses') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-plus-lg me-1"></i>Create Lesson
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.content-type-tabs .nav-link {
+    border: 2px solid #dee2e6;
+    border-radius: 8px;
+    margin-right: 0.5rem;
+    padding: 0.75rem 1.25rem;
+    color: #6c757d;
+    background: #fff;
+}
+.content-type-tabs .nav-link:hover {
+    border-color: #adb5bd;
+    background: #f8f9fa;
+}
+.content-type-tabs .nav-link.active {
+    border-color: #198754;
+    background: #d1e7dd;
+    color: #198754;
+}
+</style>
+
+<script>
+function updateModules() {
+    const courseSelect = document.getElementById('courseSelect');
+    const moduleSelect = document.getElementById('moduleSelect');
+    const selectedOption = courseSelect.options[courseSelect.selectedIndex];
+
+    moduleSelect.innerHTML = '<option value="">-- Select a module --</option>';
+
+    if (selectedOption.value) {
+        const modules = JSON.parse(selectedOption.dataset.modules || '[]');
+        modules.forEach(module => {
+            const option = document.createElement('option');
+            option.value = module.id;
+            option.textContent = module.title;
+            moduleSelect.appendChild(option);
+        });
+        moduleSelect.disabled = false;
+    } else {
+        moduleSelect.disabled = true;
+    }
+}
+
+function switchContentType(type) {
+    // Hide all content sections
+    document.querySelectorAll('.content-section').forEach(el => {
+        el.classList.add('d-none');
+    });
+
+    // Show selected section
+    document.getElementById(type + 'Content').classList.remove('d-none');
+
+    // Update active tab
+    document.querySelectorAll('.content-type-tabs .nav-link').forEach(el => {
+        el.classList.remove('active');
+    });
+    event.target.closest('.nav-link').classList.add('active');
+
+    // Set hidden content type
+    document.getElementById('contentType').value = type;
+}
+</script>
+{% endblock %}

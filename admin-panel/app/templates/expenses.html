@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block title %}Expense Management{% endblock %}
+{% block page_title %}Expense Management{% endblock %}
+
+{% block content %}
+<!-- Financial Summary Cards -->
+<div class="row mb-4">
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-muted mb-1 small">Today</p>
+                        <h4 class="mb-0 text-success">+K{{ "%.2f"|format(summary.today.income|default(0)) }}</h4>
+                        <small class="text-danger">-K{{ "%.2f"|format(summary.today.expenses|default(0)) }}</small>
+                    </div>
+                    <div class="bg-light rounded-circle p-2">
+                        <i class="bi bi-calendar-day text-primary fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-muted mb-1 small">This Week</p>
+                        <h4 class="mb-0 text-success">+K{{ "%.2f"|format(summary.this_week.income|default(0)) }}</h4>
+                        <small class="text-danger">-K{{ "%.2f"|format(summary.this_week.expenses|default(0)) }}</small>
+                    </div>
+                    <div class="bg-light rounded-circle p-2">
+                        <i class="bi bi-calendar-week text-info fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-muted mb-1 small">This Month</p>
+                        <h4 class="mb-0 text-success">+K{{ "%.2f"|format(summary.this_month.income|default(0)) }}</h4>
+                        <small class="text-danger">-K{{ "%.2f"|format(summary.this_month.expenses|default(0)) }}</small>
+                    </div>
+                    <div class="bg-light rounded-circle p-2">
+                        <i class="bi bi-calendar-month text-warning fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-muted mb-1 small">This Year</p>
+                        <h4 class="mb-0 text-success">+K{{ "%.2f"|format(summary.this_year.income|default(0)) }}</h4>
+                        <small class="text-danger">-K{{ "%.2f"|format(summary.this_year.expenses|default(0)) }}</small>
+                    </div>
+                    <div class="bg-light rounded-circle p-2">
+                        <i class="bi bi-calendar text-success fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Net Balance Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center py-3">
+                <small class="opacity-75">Today's Net</small>
+                <h3 class="mb-0">K{{ "%.2f"|format(summary.today.net|default(0)) }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center py-3">
+                <small class="opacity-75">Week's Net</small>
+                <h3 class="mb-0">K{{ "%.2f"|format(summary.this_week.net|default(0)) }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body text-center py-3">
+                <small>Month's Net</small>
+                <h3 class="mb-0">K{{ "%.2f"|format(summary.this_month.net|default(0)) }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center py-3">
+                <small class="opacity-75">Year's Net</small>
+                <h3 class="mb-0">K{{ "%.2f"|format(summary.this_year.net|default(0)) }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Expense Categories Summary -->
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-pie-chart me-2"></i>Expenses by Category</h6>
+                <a href="{{ url_for('main.expense_categories') }}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-gear"></i>
+                </a>
+            </div>
+            <div class="card-body">
+                {% if summary.expense_breakdown %}
+                {% for cat in summary.expense_breakdown %}
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded-circle p-2 me-2" style="background-color: {{ cat.color }}20;">
+                            <i class="bi bi-tag" style="color: {{ cat.color }};"></i>
+                        </div>
+                        <span>{{ cat.name }}</span>
+                    </div>
+                    <strong>K{{ "%.2f"|format(cat.amount) }}</strong>
+                </div>
+                {% endfor %}
+                {% else %}
+                <p class="text-muted text-center py-3">No expenses this month</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Expenses Table -->
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h6 class="mb-0"><i class="bi bi-receipt me-2"></i>Recent Expenses</h6>
+                    <a href="{{ url_for('main.add_expense') }}" class="btn btn-success btn-sm">
+                        <i class="bi bi-plus-circle me-1"></i>Add Expense
+                    </a>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="card-body border-bottom bg-light">
+                <form method="GET" class="row g-2">
+                    <div class="col-md-4">
+                        <select class="form-select form-select-sm" name="category_id">
+                            <option value="">All Categories</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}" {% if filters.category_id == cat.id %}selected{% endif %}>
+                                {{ cat.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="date" class="form-control form-control-sm" name="date_from"
+                               value="{{ filters.date_from or '' }}" placeholder="From">
+                    </div>
+                    <div class="col-md-3">
+                        <input type="date" class="form-control form-control-sm" name="date_to"
+                               value="{{ filters.date_to or '' }}" placeholder="To">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th>Vendor</th>
+                            <th>Amount</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for expense in expenses %}
+                        <tr>
+                            <td>
+                                <small>{{ expense.expense_date }}</small>
+                            </td>
+                            <td>
+                                <span class="badge" style="background-color: #6c757d;">
+                                    {{ expense.category_name or 'N/A' }}
+                                </span>
+                            </td>
+                            <td>
+                                {{ expense.description[:50] }}{% if expense.description|length > 50 %}...{% endif %}
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ expense.vendor or '-' }}</small>
+                            </td>
+                            <td>
+                                <strong class="text-danger">K{{ "%.2f"|format(expense.amount) }}</strong>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('main.edit_expense', expense_id=expense.id) }}"
+                                       class="btn btn-outline-primary" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form method="POST" action="{{ url_for('main.delete_expense', expense_id=expense.id) }}"
+                                          style="display: inline;" onsubmit="return confirm('Delete this expense?');">
+                                        <button type="submit" class="btn btn-outline-danger" title="Delete">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-5">
+                                <i class="bi bi-receipt display-4 d-block mb-3"></i>
+                                No expenses found
+                                <br>
+                                <a href="{{ url_for('main.add_expense') }}" class="btn btn-success btn-sm mt-2">
+                                    Add Your First Expense
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if expenses %}
+            <div class="card-footer bg-light">
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">{{ expenses|length }} expenses shown</span>
+                    <strong class="text-danger">
+                        Total: K{{ "%.2f"|format(expenses|sum(attribute='amount')) }}
+                    </strong>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Fee Collection Stats -->
+{% if summary.fee_collection %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-cash-stack me-2"></i>Fee Collection Overview</h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <div class="p-3">
+                            <p class="text-muted mb-1">Expected Fees</p>
+                            <h4 class="text-primary">K{{ "%.2f"|format(summary.fee_collection.expected) }}</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3">
+                            <p class="text-muted mb-1">Collected</p>
+                            <h4 class="text-success">K{{ "%.2f"|format(summary.fee_collection.collected) }}</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3">
+                            <p class="text-muted mb-1">Outstanding</p>
+                            <h4 class="text-danger">K{{ "%.2f"|format(summary.fee_collection.outstanding) }}</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3">
+                            <p class="text-muted mb-1">Collection Rate</p>
+                            <h4 class="text-info">{{ summary.fee_collection.collection_rate }}%</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

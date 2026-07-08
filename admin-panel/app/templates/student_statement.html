@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Financial Statement - {{ statement.student.name }}{% endblock %}
+{% block page_title %}Financial Statement{% endblock %}
+
+{% block content %}
+<!-- Back Button & Actions -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <a href="{{ url_for('main.student_detail', student_id=student_id) }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Profile
+    </a>
+    <button onclick="window.print()" class="btn btn-primary btn-sm">
+        <i class="bi bi-printer me-1"></i>Print Statement
+    </button>
+</div>
+
+<!-- Statement Card -->
+<div class="card border-0 shadow-sm" id="printable-statement">
+    <!-- Statement Header -->
+    <div class="card-header bg-primary text-white py-4">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h4 class="mb-1"><i class="bi bi-building me-2"></i>CodeSync Academy</h4>
+                <small>Transforming Zambia's Digital Future</small>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <h5 class="mb-1">FINANCIAL STATEMENT</h5>
+                <small>Date: {{ statement.statement_date[:10] }}</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Info -->
+    <div class="card-body border-bottom bg-light">
+        <div class="row">
+            <div class="col-md-6">
+                <h6 class="text-muted mb-2">Student Information</h6>
+                <p class="mb-1"><strong>{{ statement.student.name }}</strong></p>
+                <p class="mb-1"><small>{{ statement.student.email }}</small></p>
+                <p class="mb-1"><small>{{ statement.student.phone or 'No phone' }}</small></p>
+                {% if statement.student.national_id %}
+                <p class="mb-0"><small>ID: {{ statement.student.national_id }}</small></p>
+                {% endif %}
+            </div>
+            <div class="col-md-6 text-md-end">
+                <h6 class="text-muted mb-2">Account Summary</h6>
+                <div class="d-inline-block text-start">
+                    <table>
+                        <tr>
+                            <td class="pe-3"><small>Total Fees:</small></td>
+                            <td class="text-end"><strong>K{{ "%.2f"|format(statement.summary.total_fees) }}</strong></td>
+                        </tr>
+                        <tr>
+                            <td class="pe-3"><small>Total Paid:</small></td>
+                            <td class="text-end text-success"><strong>K{{ "%.2f"|format(statement.summary.total_paid) }}</strong></td>
+                        </tr>
+                        <tr>
+                            <td class="pe-3"><small>Balance Due:</small></td>
+                            <td class="text-end {% if statement.summary.total_balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                                <strong>K{{ "%.2f"|format(statement.summary.total_balance) }}</strong>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Course Statements -->
+    <div class="card-body">
+        {% for course in statement.courses %}
+        <div class="mb-4 {% if not loop.last %}border-bottom pb-4{% endif %}">
+            <!-- Course Header -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="mb-1">{{ course.course_title }}</h5>
+                    <small class="text-muted">
+                        Code: {{ course.course_code or 'N/A' }}
+                        | Enrolled: {{ course.enrolled_at[:10] if course.enrolled_at else 'N/A' }}
+                        {% if course.payment_plan %}| Plan: {{ course.payment_plan|capitalize }}{% endif %}
+                    </small>
+                </div>
+                <div>
+                    {% if course.status == 'paid' %}
+                    <span class="badge bg-success fs-6">PAID</span>
+                    {% elif course.status == 'partial' %}
+                    <span class="badge bg-warning text-dark fs-6">PARTIAL</span>
+                    {% else %}
+                    <span class="badge bg-danger fs-6">PENDING</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Transactions Table -->
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th class="text-end">Debit (Charge)</th>
+                            <th class="text-end">Credit (Payment)</th>
+                            <th class="text-end">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for txn in course.transactions %}
+                        <tr>
+                            <td>{{ txn.date[:10] if txn.date else '-' }}</td>
+                            <td>{{ txn.description }}</td>
+                            <td class="text-end">
+                                {% if txn.debit > 0 %}
+                                <span class="text-danger">K{{ "%.2f"|format(txn.debit) }}</span>
+                                {% else %}-{% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if txn.credit > 0 %}
+                                <span class="text-success">K{{ "%.2f"|format(txn.credit) }}</span>
+                                {% else %}-{% endif %}
+                            </td>
+                            <td class="text-end fw-semibold">K{{ "%.2f"|format(txn.balance) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <td colspan="4" class="text-end"><strong>Current Balance:</strong></td>
+                            <td class="text-end">
+                                <strong class="{% if course.current_balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                                    K{{ "%.2f"|format(course.current_balance) }}
+                                </strong>
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-file-earmark-x display-4 text-muted"></i>
+            <p class="text-muted mt-2">No course enrollments found</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Statement Footer -->
+    <div class="card-footer bg-light">
+        <div class="row">
+            <div class="col-md-6">
+                <small class="text-muted">
+                    <strong>Note:</strong> This statement reflects your account balance as of {{ statement.statement_date[:10] }}.
+                    For any queries, please contact the accounts department.
+                </small>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <div class="bg-white d-inline-block p-3 border rounded">
+                    <h6 class="mb-1">Grand Total Balance</h6>
+                    <h3 class="mb-0 {% if statement.summary.total_balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                        K{{ "%.2f"|format(statement.summary.total_balance) }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@media print {
+    .sidebar, .top-navbar, .btn, nav {
+        display: none !important;
+    }
+    .main-content {
+        margin-left: 0 !important;
+    }
+    .card {
+        border: 1px solid #ddd !important;
+        box-shadow: none !important;
+    }
+    .card-header.bg-primary {
+        background-color: #1a2744 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    @page {
+        margin: 1cm;
+    }
+}
+</style>
+{% endblock %}

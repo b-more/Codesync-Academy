@@ -1,0 +1,839 @@
+{% extends "base.html" %}
+
+{% block title %}Flashcards - Student Portal{% endblock %}
+{% block page_title %}Flashcards{% endblock %}
+
+{% block content %}
+<!-- Study Mode Toggle -->
+<div class="flashcard-tabs">
+    <button class="tab-btn active" onclick="showTab('study')">
+        <i class="bi bi-lightning-charge-fill"></i> Study Mode
+        {% if total_due > 0 %}<span class="badge">{{ total_due }}</span>{% endif %}
+    </button>
+    <button class="tab-btn" onclick="showTab('manage')">
+        <i class="bi bi-collection"></i> My Flashcards
+    </button>
+    <button class="tab-btn" onclick="showTab('create')">
+        <i class="bi bi-plus-circle"></i> Create New
+    </button>
+</div>
+
+<!-- Study Tab -->
+<div id="study-tab" class="tab-content active">
+    {% if study_cards %}
+    <div class="study-container">
+        <div class="study-progress">
+            <span>Card <span id="currentCard">1</span> of {{ study_cards|length }}</span>
+            <div class="progress-dots">
+                {% for card in study_cards %}
+                <span class="dot {% if loop.first %}active{% endif %}"></span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="flashcard-stack">
+            {% for card in study_cards %}
+            <div class="flashcard {% if loop.first %}active{% endif %}" data-index="{{ loop.index0 }}" data-id="{{ card.id }}">
+                <div class="flashcard-inner">
+                    <div class="flashcard-front">
+                        <div class="card-content">
+                            <span class="card-label">Question</span>
+                            <p>{{ card.front }}</p>
+                        </div>
+                        <button class="flip-btn" onclick="flipCard(this)">
+                            <i class="bi bi-arrow-repeat"></i> Show Answer
+                        </button>
+                    </div>
+                    <div class="flashcard-back">
+                        <div class="card-content">
+                            <span class="card-label">Answer</span>
+                            <p>{{ card.back }}</p>
+                        </div>
+                        <div class="rating-buttons">
+                            <span class="rating-label">How well did you know this?</span>
+                            <div class="rating-options">
+                                <button class="rating-btn forgot" onclick="submitRating('{{ card.id }}', 1)">
+                                    <i class="bi bi-x-circle"></i> Forgot
+                                </button>
+                                <button class="rating-btn hard" onclick="submitRating('{{ card.id }}', 3)">
+                                    <i class="bi bi-emoji-frown"></i> Hard
+                                </button>
+                                <button class="rating-btn good" onclick="submitRating('{{ card.id }}', 4)">
+                                    <i class="bi bi-emoji-smile"></i> Good
+                                </button>
+                                <button class="rating-btn easy" onclick="submitRating('{{ card.id }}', 5)">
+                                    <i class="bi bi-emoji-laughing"></i> Easy
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="study-complete" id="studyComplete" style="display: none;">
+            <div class="complete-icon">
+                <i class="bi bi-trophy-fill"></i>
+            </div>
+            <h3>Great job!</h3>
+            <p>You've completed your study session.</p>
+            <div class="session-stats">
+                <div class="stat">
+                    <span class="stat-value" id="cardsReviewed">0</span>
+                    <span class="stat-label">Cards Reviewed</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value" id="xpEarned">0</span>
+                    <span class="stat-label">XP Earned</span>
+                </div>
+            </div>
+            <button class="btn-cs btn-primary-cs" onclick="location.reload()">
+                <i class="bi bi-arrow-repeat"></i> Study Again
+            </button>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">
+            <i class="bi bi-card-checklist"></i>
+        </div>
+        <h4>No Cards Due for Review</h4>
+        <p>Create some flashcards or check back later when cards are due for review.</p>
+        <button class="btn-cs btn-primary-cs" onclick="showTab('create')">
+            <i class="bi bi-plus"></i> Create Flashcards
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Manage Tab -->
+<div id="manage-tab" class="tab-content">
+    {% if flashcards %}
+    <div class="flashcards-grid">
+        {% for card in flashcards %}
+        <div class="flashcard-preview" data-id="{{ card.id }}">
+            <div class="preview-front">
+                <p>{{ card.front[:100] }}{% if card.front|length > 100 %}...{% endif %}</p>
+            </div>
+            <div class="preview-meta">
+                {% if card.is_owner %}
+                <span class="owner-badge"><i class="bi bi-person"></i> Mine</span>
+                {% else %}
+                <span class="public-badge"><i class="bi bi-globe"></i> Public</span>
+                {% endif %}
+            </div>
+            {% if card.is_owner %}
+            <div class="preview-actions">
+                <button class="action-btn edit" onclick="editCard('{{ card.id }}', '{{ card.front|e }}', '{{ card.back|e }}')">
+                    <i class="bi bi-pencil"></i>
+                </button>
+                <button class="action-btn delete" onclick="deleteCard('{{ card.id }}')">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">
+            <i class="bi bi-collection"></i>
+        </div>
+        <h4>No Flashcards Yet</h4>
+        <p>Create your first flashcard to start learning.</p>
+        <button class="btn-cs btn-primary-cs" onclick="showTab('create')">
+            <i class="bi bi-plus"></i> Create Flashcard
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Create Tab -->
+<div id="create-tab" class="tab-content">
+    <div class="create-card-form">
+        <h4><i class="bi bi-plus-circle"></i> Create New Flashcard</h4>
+        <form id="createFlashcardForm" onsubmit="createFlashcard(event)">
+            <div class="form-group">
+                <label for="cardFront">Front (Question/Term)</label>
+                <textarea id="cardFront" name="front" rows="3" required placeholder="Enter the question or term..."></textarea>
+            </div>
+            <div class="form-group">
+                <label for="cardBack">Back (Answer/Definition)</label>
+                <textarea id="cardBack" name="back" rows="3" required placeholder="Enter the answer or definition..."></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="cardCourse">Course (Optional)</label>
+                    <select id="cardCourse" name="course_id">
+                        <option value="">-- Select Course --</option>
+                        {% for enrollment in enrollments %}
+                        <option value="{{ enrollment.course_id }}">{{ enrollment.course.title if enrollment.course else 'Course' }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group checkbox-group">
+                    <label>
+                        <input type="checkbox" id="isPublic" name="is_public">
+                        <span>Make public (share with other students)</span>
+                    </label>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn-cs btn-primary-cs">
+                    <i class="bi bi-plus"></i> Create Flashcard
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h4><i class="bi bi-pencil"></i> Edit Flashcard</h4>
+            <button class="modal-close" onclick="closeEditModal()">&times;</button>
+        </div>
+        <form id="editFlashcardForm" onsubmit="saveEditCard(event)">
+            <input type="hidden" id="editCardId">
+            <div class="form-group">
+                <label for="editFront">Front (Question/Term)</label>
+                <textarea id="editFront" name="front" rows="3" required></textarea>
+            </div>
+            <div class="form-group">
+                <label for="editBack">Back (Answer/Definition)</label>
+                <textarea id="editBack" name="back" rows="3" required></textarea>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn-cs btn-outline-cs" onclick="closeEditModal()">Cancel</button>
+                <button type="submit" class="btn-cs btn-primary-cs">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+/* Tabs */
+.flashcard-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+    background: #fff;
+    padding: 0.5rem;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+.tab-btn {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+.tab-btn:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+.tab-btn.active {
+    background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+    color: #fff;
+}
+.tab-btn .badge {
+    background: #ef4444;
+    color: #fff;
+    font-size: 0.65rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 10px;
+}
+.tab-content {
+    display: none;
+}
+.tab-content.active {
+    display: block;
+}
+
+/* Study Container */
+.study-container {
+    max-width: 600px;
+    margin: 0 auto;
+}
+.study-progress {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    color: #64748b;
+    font-size: 0.85rem;
+}
+.progress-dots {
+    display: flex;
+    gap: 0.25rem;
+}
+.progress-dots .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #e2e8f0;
+}
+.progress-dots .dot.active {
+    background: #0d9488;
+}
+.progress-dots .dot.completed {
+    background: #10b981;
+}
+
+/* Flashcard */
+.flashcard-stack {
+    position: relative;
+    height: 350px;
+    perspective: 1000px;
+}
+.flashcard {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    display: none;
+}
+.flashcard.active {
+    display: block;
+}
+.flashcard-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.6s;
+    transform-style: preserve-3d;
+}
+.flashcard.flipped .flashcard-inner {
+    transform: rotateY(180deg);
+}
+.flashcard-front, .flashcard-back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 16px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+}
+.flashcard-front {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+    color: #fff;
+}
+.flashcard-back {
+    background: #fff;
+    border: 2px solid #0d9488;
+    transform: rotateY(180deg);
+}
+.card-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+.card-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    opacity: 0.7;
+    margin-bottom: 1rem;
+}
+.card-content p {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 0;
+    line-height: 1.5;
+}
+.flip-btn {
+    width: 100%;
+    padding: 0.75rem;
+    border: 2px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: all 0.2s;
+}
+.flip-btn:hover {
+    background: rgba(255,255,255,0.2);
+}
+
+/* Rating Buttons */
+.rating-buttons {
+    text-align: center;
+}
+.rating-label {
+    font-size: 0.75rem;
+    color: #64748b;
+    display: block;
+    margin-bottom: 0.75rem;
+}
+.rating-options {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+}
+.rating-btn {
+    padding: 0.6rem 0.5rem;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    transition: all 0.2s;
+}
+.rating-btn i {
+    font-size: 1.25rem;
+}
+.rating-btn.forgot {
+    background: #fef2f2;
+    color: #dc2626;
+}
+.rating-btn.forgot:hover {
+    background: #fecaca;
+}
+.rating-btn.hard {
+    background: #fef3c7;
+    color: #d97706;
+}
+.rating-btn.hard:hover {
+    background: #fde68a;
+}
+.rating-btn.good {
+    background: #d1fae5;
+    color: #059669;
+}
+.rating-btn.good:hover {
+    background: #a7f3d0;
+}
+.rating-btn.easy {
+    background: #dbeafe;
+    color: #2563eb;
+}
+.rating-btn.easy:hover {
+    background: #bfdbfe;
+}
+
+/* Study Complete */
+.study-complete {
+    text-align: center;
+    padding: 3rem 1rem;
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+}
+.complete-icon {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+}
+.complete-icon i {
+    font-size: 2.5rem;
+    color: #fff;
+}
+.study-complete h3 {
+    font-size: 1.5rem;
+    color: #1e293b;
+    margin-bottom: 0.5rem;
+}
+.study-complete p {
+    color: #64748b;
+    margin-bottom: 1.5rem;
+}
+.session-stats {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    margin-bottom: 1.5rem;
+}
+.session-stats .stat {
+    text-align: center;
+}
+.session-stats .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #0d9488;
+    display: block;
+}
+.session-stats .stat-label {
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+/* Flashcards Grid */
+.flashcards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 1rem;
+}
+.flashcard-preview {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1rem;
+    position: relative;
+    transition: all 0.2s;
+}
+.flashcard-preview:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    border-color: #0d9488;
+}
+.preview-front p {
+    font-size: 0.9rem;
+    color: #1e293b;
+    margin: 0;
+    min-height: 60px;
+}
+.preview-meta {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #f1f5f9;
+}
+.owner-badge, .public-badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+.owner-badge {
+    background: #dbeafe;
+    color: #2563eb;
+}
+.public-badge {
+    background: #f3e8ff;
+    color: #7c3aed;
+}
+.preview-actions {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    display: flex;
+    gap: 0.25rem;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+.flashcard-preview:hover .preview-actions {
+    opacity: 1;
+}
+.action-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+.action-btn.edit {
+    background: #dbeafe;
+    color: #2563eb;
+}
+.action-btn.delete {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+/* Create Form */
+.create-card-form {
+    max-width: 600px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    padding: 1.5rem;
+}
+.create-card-form h4 {
+    font-size: 1rem;
+    color: #1e293b;
+    margin: 0 0 1.5rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.create-card-form h4 i {
+    color: #0d9488;
+}
+.form-group {
+    margin-bottom: 1rem;
+}
+.form-group label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 0.5rem;
+}
+.form-group textarea,
+.form-group select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    resize: vertical;
+    transition: border-color 0.2s;
+}
+.form-group textarea:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: #0d9488;
+}
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+.checkbox-group label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+}
+.checkbox-group input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #0d9488;
+}
+.form-actions {
+    margin-top: 1.5rem;
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* Modal */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+.modal-content {
+    background: #fff;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+.modal-header h4 {
+    margin: 0;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.modal-close {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: #f1f5f9;
+    border-radius: 8px;
+    font-size: 1.25rem;
+    cursor: pointer;
+    color: #64748b;
+}
+.modal-content form {
+    padding: 1.5rem;
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+.empty-icon {
+    width: 64px;
+    height: 64px;
+    background: #f0fdfa;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1rem;
+}
+.empty-icon i {
+    font-size: 1.75rem;
+    color: #0d9488;
+}
+.empty-state h4 {
+    font-size: 1.1rem;
+    color: #1e293b;
+    margin-bottom: 0.5rem;
+}
+.empty-state p {
+    color: #64748b;
+    margin-bottom: 1.5rem;
+}
+</style>
+
+<script>
+let currentCardIndex = 0;
+let cardsReviewed = 0;
+let xpEarned = 0;
+const totalCards = {{ study_cards|length }};
+
+function showTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+    document.querySelector(`[onclick="showTab('${tab}')"]`).classList.add('active');
+    document.getElementById(`${tab}-tab`).classList.add('active');
+}
+
+function flipCard(btn) {
+    const flashcard = btn.closest('.flashcard');
+    flashcard.classList.add('flipped');
+}
+
+function submitRating(cardId, quality) {
+    fetch(`/api/flashcards/${cardId}/review?quality=${quality}`, {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        cardsReviewed++;
+        if (quality >= 3) {
+            xpEarned += 2;
+        }
+
+        // Mark current dot as completed
+        const dots = document.querySelectorAll('.progress-dots .dot');
+        dots[currentCardIndex].classList.remove('active');
+        dots[currentCardIndex].classList.add('completed');
+
+        // Move to next card
+        currentCardIndex++;
+
+        if (currentCardIndex < totalCards) {
+            // Show next card
+            document.querySelectorAll('.flashcard').forEach(card => card.classList.remove('active'));
+            const nextCard = document.querySelector(`.flashcard[data-index="${currentCardIndex}"]`);
+            nextCard.classList.add('active');
+            nextCard.classList.remove('flipped');
+            dots[currentCardIndex].classList.add('active');
+            document.getElementById('currentCard').textContent = currentCardIndex + 1;
+        } else {
+            // Study complete
+            document.querySelector('.flashcard-stack').style.display = 'none';
+            document.querySelector('.study-progress').style.display = 'none';
+            document.getElementById('studyComplete').style.display = 'block';
+            document.getElementById('cardsReviewed').textContent = cardsReviewed;
+            document.getElementById('xpEarned').textContent = xpEarned;
+        }
+    });
+}
+
+function createFlashcard(e) {
+    e.preventDefault();
+    const form = e.target;
+    const data = {
+        front: form.front.value,
+        back: form.back.value,
+        course_id: form.course_id.value || null,
+        is_public: form.is_public.checked
+    };
+
+    fetch('/api/flashcards', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.id) {
+            alert('Flashcard created successfully!');
+            form.reset();
+            location.reload();
+        } else {
+            alert('Failed to create flashcard');
+        }
+    });
+}
+
+function editCard(id, front, back) {
+    document.getElementById('editCardId').value = id;
+    document.getElementById('editFront').value = front;
+    document.getElementById('editBack').value = back;
+    document.getElementById('editModal').style.display = 'flex';
+}
+
+function closeEditModal() {
+    document.getElementById('editModal').style.display = 'none';
+}
+
+function saveEditCard(e) {
+    e.preventDefault();
+    const id = document.getElementById('editCardId').value;
+    const data = {
+        front: document.getElementById('editFront').value,
+        back: document.getElementById('editBack').value
+    };
+
+    fetch(`/api/flashcards/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        closeEditModal();
+        location.reload();
+    });
+}
+
+function deleteCard(id) {
+    if (confirm('Are you sure you want to delete this flashcard?')) {
+        fetch(`/api/flashcards/${id}`, { method: 'DELETE' })
+        .then(() => location.reload());
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,752 @@
+{% extends "base.html" %}
+
+{% block title %}My Documents - Job Applicant Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+    .documents-section {
+        padding: 140px 0 80px;
+        background: var(--cs-slate-50);
+        min-height: 100vh;
+    }
+
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 32px;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .dashboard-header h1 {
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--cs-slate-900);
+    }
+
+    .dashboard-nav {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .dashboard-nav a {
+        padding: 10px 20px;
+        background: white;
+        border: 2px solid var(--cs-slate-200);
+        border-radius: 10px;
+        color: var(--cs-slate-700);
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .dashboard-nav a:hover, .dashboard-nav a.active {
+        background: var(--cs-teal-500);
+        border-color: var(--cs-teal-500);
+        color: white;
+    }
+
+    .documents-intro {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 24px;
+        border-left: 4px solid var(--cs-teal-500);
+    }
+
+    .documents-intro h3 {
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        margin-bottom: 8px;
+    }
+
+    .documents-intro p {
+        color: var(--cs-slate-600);
+        margin: 0;
+    }
+
+    .documents-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 24px;
+    }
+
+    .document-card {
+        background: white;
+        border-radius: 20px;
+        padding: 28px;
+        border: 2px solid var(--cs-slate-200);
+        transition: all 0.3s ease;
+    }
+
+    .document-card:hover {
+        border-color: var(--cs-teal-300);
+        box-shadow: var(--shadow-lg);
+    }
+
+    .document-card.uploaded {
+        border-color: #10b981;
+        background: linear-gradient(to bottom right, white, rgba(16, 185, 129, 0.05));
+    }
+
+    .document-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+    }
+
+    .document-icon {
+        width: 56px;
+        height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--cs-slate-100);
+        border-radius: 14px;
+        font-size: 1.5rem;
+        color: var(--cs-slate-600);
+    }
+
+    .document-card.uploaded .document-icon {
+        background: rgba(16, 185, 129, 0.1);
+        color: #059669;
+    }
+
+    .document-status-badge {
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
+    .badge-uploaded {
+        background: rgba(16, 185, 129, 0.1);
+        color: #059669;
+    }
+
+    .badge-missing {
+        background: rgba(239, 68, 68, 0.1);
+        color: #dc2626;
+    }
+
+    .document-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        margin-bottom: 4px;
+    }
+
+    .document-desc {
+        font-size: 0.9rem;
+        color: var(--cs-slate-500);
+        margin-bottom: 16px;
+    }
+
+    .document-actions {
+        display: flex;
+        gap: 12px;
+    }
+
+    .document-actions a {
+        padding: 10px 16px;
+        background: var(--cs-slate-100);
+        color: var(--cs-slate-700);
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+    }
+
+    .document-actions a:hover {
+        background: var(--cs-teal-500);
+        color: white;
+    }
+
+    .upload-form {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--cs-slate-100);
+    }
+
+    .file-input-wrapper {
+        position: relative;
+        overflow: hidden;
+        display: inline-block;
+        width: 100%;
+    }
+
+    .file-input-wrapper input[type=file] {
+        position: absolute;
+        left: 0;
+        top: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+    }
+
+    .file-input-label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 14px;
+        background: var(--cs-slate-50);
+        border: 2px dashed var(--cs-slate-300);
+        border-radius: 12px;
+        color: var(--cs-slate-600);
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .file-input-label:hover {
+        background: var(--cs-teal-50);
+        border-color: var(--cs-teal-500);
+        color: var(--cs-teal-700);
+    }
+
+    .btn-upload {
+        width: 100%;
+        padding: 12px;
+        background: var(--gradient-teal);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        margin-top: 12px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-upload:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(20, 184, 166, 0.3);
+    }
+
+    .file-info {
+        font-size: 0.8rem;
+        color: var(--cs-slate-500);
+        margin-top: 8px;
+    }
+
+    .required-badge {
+        background: #fef3c7;
+        color: #92400e;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        margin-left: 8px;
+    }
+
+    /* Progress Bar Styles */
+    .upload-progress-container {
+        display: none;
+        margin-top: 12px;
+    }
+
+    .upload-progress-container.active {
+        display: block;
+    }
+
+    .progress-bar-wrapper {
+        background: var(--cs-slate-200);
+        border-radius: 10px;
+        height: 12px;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .progress-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--cs-teal-400), var(--cs-teal-600));
+        border-radius: 10px;
+        width: 0%;
+        transition: width 0.3s ease;
+        position: relative;
+    }
+
+    .progress-bar-fill.complete {
+        background: linear-gradient(90deg, #10b981, #059669);
+    }
+
+    .progress-bar-fill.error {
+        background: linear-gradient(90deg, #ef4444, #dc2626);
+    }
+
+    .progress-bar-fill::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(
+            90deg,
+            transparent,
+            rgba(255, 255, 255, 0.3),
+            transparent
+        );
+        animation: shimmer 1.5s infinite;
+    }
+
+    @keyframes shimmer {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+
+    .progress-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 8px;
+        font-size: 0.85rem;
+    }
+
+    .progress-percentage {
+        font-weight: 700;
+        color: var(--cs-teal-600);
+    }
+
+    .progress-status {
+        color: var(--cs-slate-600);
+    }
+
+    .progress-status.success {
+        color: #059669;
+    }
+
+    .progress-status.error {
+        color: #dc2626;
+    }
+
+    .selected-file-name {
+        margin-top: 8px;
+        padding: 8px 12px;
+        background: var(--cs-slate-50);
+        border-radius: 8px;
+        font-size: 0.85rem;
+        color: var(--cs-slate-700);
+        display: none;
+    }
+
+    .selected-file-name.show {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .selected-file-name i {
+        color: var(--cs-teal-500);
+    }
+
+    .btn-upload:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="documents-section">
+    <div class="container">
+        <div class="dashboard-header">
+            <h1>My Documents</h1>
+            <div class="dashboard-nav">
+                <a href="{{ url_for('main.applicant_dashboard') }}"><i class="bi bi-house"></i> Dashboard</a>
+                <a href="{{ url_for('main.applicant_profile') }}"><i class="bi bi-person"></i> Profile</a>
+                <a href="{{ url_for('main.applicant_documents') }}" class="active"><i class="bi bi-folder"></i> Documents</a>
+                <a href="{{ url_for('main.applicant_logout') }}"><i class="bi bi-box-arrow-right"></i> Logout</a>
+            </div>
+        </div>
+
+        <div class="documents-intro">
+            <h3><i class="bi bi-info-circle me-2"></i>Upload Your Documents</h3>
+            <p>Upload your documents once and use them for all job applications. Accepted formats: PDF, JPG, PNG, DOC, DOCX (max 10MB each).</p>
+        </div>
+
+        <div class="documents-grid">
+            <!-- CV/Resume -->
+            <div class="document-card {{ 'uploaded' if profile.cv_url else '' }}">
+                <div class="document-header">
+                    <div class="document-icon">
+                        <i class="bi bi-file-earmark-text"></i>
+                    </div>
+                    <span class="document-status-badge {{ 'badge-uploaded' if profile.cv_url else 'badge-missing' }}">
+                        {{ 'Uploaded' if profile.cv_url else 'Required' }}
+                    </span>
+                </div>
+                <h3 class="document-title">CV / Resume <span class="required-badge">Required</span></h3>
+                <p class="document-desc">Your professional resume highlighting your experience, skills, and education.</p>
+
+                {% if profile.cv_url %}
+                <div class="document-actions">
+                    <a href="{{ profile.cv_url }}" target="_blank"><i class="bi bi-eye"></i> View</a>
+                    <a href="{{ profile.cv_url }}" download><i class="bi bi-download"></i> Download</a>
+                </div>
+                {% endif %}
+
+                <form class="upload-form" data-document-type="cv" enctype="multipart/form-data">
+                    <input type="hidden" name="document_type" value="cv">
+                    <div class="file-input-wrapper">
+                        <label class="file-input-label" id="label-cv">
+                            <i class="bi bi-cloud-upload"></i>
+                            <span>{{ 'Replace CV' if profile.cv_url else 'Choose File' }}</span>
+                        </label>
+                        <input type="file" name="file" accept=".pdf,.doc,.docx" required onchange="showFileName(this, 'cv')">
+                    </div>
+                    <div class="selected-file-name" id="filename-cv">
+                        <i class="bi bi-file-earmark"></i>
+                        <span></span>
+                    </div>
+                    <div class="upload-progress-container" id="progress-cv">
+                        <div class="progress-bar-wrapper">
+                            <div class="progress-bar-fill" id="progress-fill-cv"></div>
+                        </div>
+                        <div class="progress-info">
+                            <span class="progress-percentage" id="progress-percent-cv">0%</span>
+                            <span class="progress-status" id="progress-status-cv">Uploading...</span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-upload" id="btn-cv">
+                        <i class="bi bi-upload me-2"></i>Upload CV
+                    </button>
+                </form>
+            </div>
+
+            <!-- NRC Copy -->
+            <div class="document-card {{ 'uploaded' if profile.nrc_document_url else '' }}">
+                <div class="document-header">
+                    <div class="document-icon">
+                        <i class="bi bi-card-text"></i>
+                    </div>
+                    <span class="document-status-badge {{ 'badge-uploaded' if profile.nrc_document_url else 'badge-missing' }}">
+                        {{ 'Uploaded' if profile.nrc_document_url else 'Missing' }}
+                    </span>
+                </div>
+                <h3 class="document-title">NRC Copy</h3>
+                <p class="document-desc">A clear copy of your National Registration Card (front and back).</p>
+
+                {% if profile.nrc_document_url %}
+                <div class="document-actions">
+                    <a href="{{ profile.nrc_document_url }}" target="_blank"><i class="bi bi-eye"></i> View</a>
+                    <a href="{{ profile.nrc_document_url }}" download><i class="bi bi-download"></i> Download</a>
+                </div>
+                {% endif %}
+
+                <form class="upload-form" data-document-type="nrc" enctype="multipart/form-data">
+                    <input type="hidden" name="document_type" value="nrc">
+                    <div class="file-input-wrapper">
+                        <label class="file-input-label" id="label-nrc">
+                            <i class="bi bi-cloud-upload"></i>
+                            <span>{{ 'Replace NRC' if profile.nrc_document_url else 'Choose File' }}</span>
+                        </label>
+                        <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required onchange="showFileName(this, 'nrc')">
+                    </div>
+                    <div class="selected-file-name" id="filename-nrc">
+                        <i class="bi bi-file-earmark"></i>
+                        <span></span>
+                    </div>
+                    <div class="upload-progress-container" id="progress-nrc">
+                        <div class="progress-bar-wrapper">
+                            <div class="progress-bar-fill" id="progress-fill-nrc"></div>
+                        </div>
+                        <div class="progress-info">
+                            <span class="progress-percentage" id="progress-percent-nrc">0%</span>
+                            <span class="progress-status" id="progress-status-nrc">Uploading...</span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-upload" id="btn-nrc">
+                        <i class="bi bi-upload me-2"></i>Upload NRC
+                    </button>
+                </form>
+            </div>
+
+            <!-- Grade 12 Results -->
+            <div class="document-card {{ 'uploaded' if profile.grade12_results_url else '' }}">
+                <div class="document-header">
+                    <div class="document-icon">
+                        <i class="bi bi-award"></i>
+                    </div>
+                    <span class="document-status-badge {{ 'badge-uploaded' if profile.grade12_results_url else 'badge-missing' }}">
+                        {{ 'Uploaded' if profile.grade12_results_url else 'Missing' }}
+                    </span>
+                </div>
+                <h3 class="document-title">Grade 12 Results</h3>
+                <p class="document-desc">Your Grade 12 / O-Level certificate or statement of results.</p>
+
+                {% if profile.grade12_results_url %}
+                <div class="document-actions">
+                    <a href="{{ profile.grade12_results_url }}" target="_blank"><i class="bi bi-eye"></i> View</a>
+                    <a href="{{ profile.grade12_results_url }}" download><i class="bi bi-download"></i> Download</a>
+                </div>
+                {% endif %}
+
+                <form class="upload-form" data-document-type="grade12" enctype="multipart/form-data">
+                    <input type="hidden" name="document_type" value="grade12">
+                    <div class="file-input-wrapper">
+                        <label class="file-input-label" id="label-grade12">
+                            <i class="bi bi-cloud-upload"></i>
+                            <span>{{ 'Replace' if profile.grade12_results_url else 'Choose File' }}</span>
+                        </label>
+                        <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required onchange="showFileName(this, 'grade12')">
+                    </div>
+                    <div class="selected-file-name" id="filename-grade12">
+                        <i class="bi bi-file-earmark"></i>
+                        <span></span>
+                    </div>
+                    <div class="upload-progress-container" id="progress-grade12">
+                        <div class="progress-bar-wrapper">
+                            <div class="progress-bar-fill" id="progress-fill-grade12"></div>
+                        </div>
+                        <div class="progress-info">
+                            <span class="progress-percentage" id="progress-percent-grade12">0%</span>
+                            <span class="progress-status" id="progress-status-grade12">Uploading...</span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-upload" id="btn-grade12">
+                        <i class="bi bi-upload me-2"></i>Upload Results
+                    </button>
+                </form>
+            </div>
+
+            <!-- Qualifications -->
+            <div class="document-card {{ 'uploaded' if profile.qualification_url else '' }}">
+                <div class="document-header">
+                    <div class="document-icon">
+                        <i class="bi bi-mortarboard"></i>
+                    </div>
+                    <span class="document-status-badge {{ 'badge-uploaded' if profile.qualification_url else 'badge-missing' }}">
+                        {{ 'Uploaded' if profile.qualification_url else 'Missing' }}
+                    </span>
+                </div>
+                <h3 class="document-title">Qualifications / Certificates</h3>
+                <p class="document-desc">Your highest qualification certificate (degree, diploma, or professional certification).</p>
+
+                {% if profile.qualification_url %}
+                <div class="document-actions">
+                    <a href="{{ profile.qualification_url }}" target="_blank"><i class="bi bi-eye"></i> View</a>
+                    <a href="{{ profile.qualification_url }}" download><i class="bi bi-download"></i> Download</a>
+                </div>
+                {% endif %}
+
+                <form class="upload-form" data-document-type="qualification" enctype="multipart/form-data">
+                    <input type="hidden" name="document_type" value="qualification">
+                    <div class="file-input-wrapper">
+                        <label class="file-input-label" id="label-qualification">
+                            <i class="bi bi-cloud-upload"></i>
+                            <span>{{ 'Replace' if profile.qualification_url else 'Choose File' }}</span>
+                        </label>
+                        <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required onchange="showFileName(this, 'qualification')">
+                    </div>
+                    <div class="selected-file-name" id="filename-qualification">
+                        <i class="bi bi-file-earmark"></i>
+                        <span></span>
+                    </div>
+                    <div class="upload-progress-container" id="progress-qualification">
+                        <div class="progress-bar-wrapper">
+                            <div class="progress-bar-fill" id="progress-fill-qualification"></div>
+                        </div>
+                        <div class="progress-info">
+                            <span class="progress-percentage" id="progress-percent-qualification">0%</span>
+                            <span class="progress-status" id="progress-status-qualification">Uploading...</span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-upload" id="btn-qualification">
+                        <i class="bi bi-upload me-2"></i>Upload Certificate
+                    </button>
+                </form>
+            </div>
+
+            <!-- Cover Letter -->
+            <div class="document-card {{ 'uploaded' if profile.cover_letter_url else '' }}">
+                <div class="document-header">
+                    <div class="document-icon">
+                        <i class="bi bi-envelope-paper"></i>
+                    </div>
+                    <span class="document-status-badge {{ 'badge-uploaded' if profile.cover_letter_url else 'badge-missing' }}">
+                        {{ 'Uploaded' if profile.cover_letter_url else 'Optional' }}
+                    </span>
+                </div>
+                <h3 class="document-title">Cover Letter</h3>
+                <p class="document-desc">A general cover letter introducing yourself (you can customize per application).</p>
+
+                {% if profile.cover_letter_url %}
+                <div class="document-actions">
+                    <a href="{{ profile.cover_letter_url }}" target="_blank"><i class="bi bi-eye"></i> View</a>
+                    <a href="{{ profile.cover_letter_url }}" download><i class="bi bi-download"></i> Download</a>
+                </div>
+                {% endif %}
+
+                <form class="upload-form" data-document-type="cover_letter" enctype="multipart/form-data">
+                    <input type="hidden" name="document_type" value="cover_letter">
+                    <div class="file-input-wrapper">
+                        <label class="file-input-label" id="label-cover_letter">
+                            <i class="bi bi-cloud-upload"></i>
+                            <span>{{ 'Replace' if profile.cover_letter_url else 'Choose File' }}</span>
+                        </label>
+                        <input type="file" name="file" accept=".pdf,.doc,.docx" required onchange="showFileName(this, 'cover_letter')">
+                    </div>
+                    <div class="selected-file-name" id="filename-cover_letter">
+                        <i class="bi bi-file-earmark"></i>
+                        <span></span>
+                    </div>
+                    <div class="upload-progress-container" id="progress-cover_letter">
+                        <div class="progress-bar-wrapper">
+                            <div class="progress-bar-fill" id="progress-fill-cover_letter"></div>
+                        </div>
+                        <div class="progress-info">
+                            <span class="progress-percentage" id="progress-percent-cover_letter">0%</span>
+                            <span class="progress-status" id="progress-status-cover_letter">Uploading...</span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-upload" id="btn-cover_letter">
+                        <i class="bi bi-upload me-2"></i>Upload Cover Letter
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Show selected file name
+function showFileName(input, docType) {
+    const filenameDiv = document.getElementById('filename-' + docType);
+    const filenameSpan = filenameDiv.querySelector('span');
+
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+        const fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
+        filenameSpan.textContent = file.name + ' (' + fileSizeMB + ' MB)';
+        filenameDiv.classList.add('show');
+    } else {
+        filenameDiv.classList.remove('show');
+    }
+}
+
+// Handle form submissions with progress
+document.querySelectorAll('.upload-form').forEach(form => {
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const docType = this.dataset.documentType;
+        const fileInput = this.querySelector('input[type="file"]');
+        const file = fileInput.files[0];
+
+        if (!file) {
+            alert('Please select a file to upload');
+            return;
+        }
+
+        // Check file size (max 10MB)
+        if (file.size > 10 * 1024 * 1024) {
+            alert('File size must be less than 10MB');
+            return;
+        }
+
+        // Get UI elements
+        const progressContainer = document.getElementById('progress-' + docType);
+        const progressFill = document.getElementById('progress-fill-' + docType);
+        const progressPercent = document.getElementById('progress-percent-' + docType);
+        const progressStatus = document.getElementById('progress-status-' + docType);
+        const submitBtn = document.getElementById('btn-' + docType);
+
+        // Show progress bar and disable button
+        progressContainer.classList.add('active');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Uploading...';
+
+        // Reset progress bar
+        progressFill.style.width = '0%';
+        progressFill.classList.remove('complete', 'error');
+        progressPercent.textContent = '0%';
+        progressStatus.textContent = 'Uploading...';
+        progressStatus.classList.remove('success', 'error');
+
+        // Create FormData
+        const formData = new FormData();
+        formData.append('document_type', docType);
+        formData.append('file', file);
+
+        // Create XMLHttpRequest for progress tracking
+        const xhr = new XMLHttpRequest();
+
+        // Track upload progress
+        xhr.upload.addEventListener('progress', function(e) {
+            if (e.lengthComputable) {
+                const percent = Math.round((e.loaded / e.total) * 100);
+                progressFill.style.width = percent + '%';
+                progressPercent.textContent = percent + '%';
+
+                if (percent < 100) {
+                    progressStatus.textContent = 'Uploading... (' + formatBytes(e.loaded) + ' / ' + formatBytes(e.total) + ')';
+                } else {
+                    progressStatus.textContent = 'Processing...';
+                }
+            }
+        });
+
+        // Handle completion
+        xhr.addEventListener('load', function() {
+            if (xhr.status === 200) {
+                progressFill.style.width = '100%';
+                progressFill.classList.add('complete');
+                progressPercent.textContent = '100%';
+                progressStatus.textContent = 'Upload complete!';
+                progressStatus.classList.add('success');
+                submitBtn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Uploaded!';
+
+                // Reload page after short delay to show updated status
+                setTimeout(function() {
+                    window.location.reload();
+                }, 1500);
+            } else {
+                handleUploadError(docType, 'Upload failed. Please try again.');
+            }
+        });
+
+        // Handle errors
+        xhr.addEventListener('error', function() {
+            handleUploadError(docType, 'Network error. Please check your connection.');
+        });
+
+        xhr.addEventListener('abort', function() {
+            handleUploadError(docType, 'Upload cancelled.');
+        });
+
+        // Send request
+        xhr.open('POST', window.location.href);
+        xhr.send(formData);
+    });
+});
+
+function handleUploadError(docType, message) {
+    const progressFill = document.getElementById('progress-fill-' + docType);
+    const progressStatus = document.getElementById('progress-status-' + docType);
+    const submitBtn = document.getElementById('btn-' + docType);
+
+    progressFill.classList.add('error');
+    progressStatus.textContent = message;
+    progressStatus.classList.add('error');
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = '<i class="bi bi-upload me-2"></i>Try Again';
+}
+
+function formatBytes(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+</script>
+{% endblock %}

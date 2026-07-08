@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Transcript - {{ student.first_name }} {{ student.last_name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        @page { size: A4 portrait; margin: 12mm; }
+
+        :root {
+            --navy: #1a2744;
+            --navy-mid: #2a3a58;
+            --navy-light: #3d5178;
+            --slate: #64748b;
+            --slate-light: #94a3b8;
+            --border: #e2e8f0;
+            --border-dark: #cbd5e1;
+            --bg-page: #f1f5f9;
+            --bg-white: #ffffff;
+            --bg-tint: #f8fafc;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --info: #0284c7;
+            --info-bg: #f0f9ff;
+            --warn: #d97706;
+            --warn-bg: #fffbeb;
+            --gold: #b8962e;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'IBM Plex Sans', -apple-system, sans-serif;
+            font-size: 11px;
+            line-height: 1.5;
+            color: var(--navy);
+            background: var(--bg-page);
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        /* ═══ PRINT CONTROLS ═══ */
+        .controls {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            background: var(--navy);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .ctrl-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+        .ctrl-download {
+            background: var(--gold);
+            color: #fff;
+        }
+        .ctrl-download:hover { background: #a07d24; }
+        .ctrl-print {
+            background: rgba(255,255,255,0.15);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .ctrl-print:hover { background: rgba(255,255,255,0.25); }
+        .ctrl-back {
+            background: transparent;
+            color: var(--slate-light);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .ctrl-back:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
+        .ctrl-spacer { flex: 1; }
+        .ctrl-title {
+            color: rgba(255,255,255,0.6);
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        /* ═══ DOCUMENT ═══ */
+        .document {
+            max-width: 210mm;
+            margin: 70px auto 40px;
+            background: var(--bg-white);
+            box-shadow: 0 1px 30px rgba(0,0,0,0.08);
+        }
+
+        /* ═══ HEADER ═══ */
+        .doc-header {
+            background: var(--navy);
+            color: #fff;
+            padding: 28px 32px 24px;
+            position: relative;
+            overflow: hidden;
+        }
+        .doc-header::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--gold) 0%, var(--gold) 40%, transparent 40%);
+        }
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+        .header-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo-mark {
+            width: 38px;
+            height: 38px;
+            background: rgba(255,255,255,0.12);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: -0.5px;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+        .logo-text {
+            font-weight: 600;
+            font-size: 14px;
+            letter-spacing: 0.3px;
+        }
+        .logo-sub {
+            font-size: 9px;
+            font-weight: 400;
+            opacity: 0.55;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .header-meta {
+            text-align: right;
+            font-size: 9px;
+            opacity: 0.6;
+            line-height: 1.6;
+        }
+        .doc-title {
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            opacity: 0.95;
+        }
+        .doc-subtitle {
+            font-size: 10px;
+            opacity: 0.5;
+            letter-spacing: 1px;
+            margin-top: 2px;
+        }
+
+        /* ═══ STUDENT INFO ═══ */
+        .student-info {
+            padding: 20px 32px;
+            background: var(--bg-tint);
+            border-bottom: 1px solid var(--border);
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px;
+        }
+        .info-field {}
+        .info-label {
+            font-size: 8.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--slate);
+            margin-bottom: 2px;
+        }
+        .info-value {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--navy);
+        }
+        .info-value.mono {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--slate);
+        }
+
+        /* ═══ CONTENT ═══ */
+        .doc-content {
+            padding: 24px 32px 32px;
+        }
+
+        /* ═══ ENROLLMENT SECTION ═══ */
+        .enrollment-section {
+            margin-bottom: 28px;
+            page-break-inside: avoid;
+        }
+        .enrollment-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: var(--navy);
+            color: #fff;
+            border-radius: 4px 4px 0 0;
+        }
+        .enrollment-title {
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 9px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+        .badge-active { background: var(--success); color: #fff; }
+        .badge-completed { background: var(--info); color: #fff; }
+        .badge-pending { background: var(--warn); color: #fff; }
+        .badge-lesson { background: var(--info-bg); color: var(--info); border: 1px solid rgba(2,132,199,0.2); }
+        .badge-module { background: var(--warn-bg); color: var(--warn); border: 1px solid rgba(217,119,6,0.2); }
+        .badge-pass { background: var(--success-bg); color: var(--success); }
+        .badge-fail { background: var(--danger-bg); color: var(--danger); }
+
+        /* ═══ CA SUMMARY ═══ */
+        .ca-summary {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 1px;
+            background: var(--border);
+            border: 1px solid var(--border);
+            border-top: none;
+        }
+        .ca-cell {
+            background: var(--bg-white);
+            padding: 10px 12px;
+            text-align: center;
+        }
+        .ca-cell-label {
+            font-size: 8px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--slate);
+            margin-bottom: 4px;
+        }
+        .ca-cell-value {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--navy);
+        }
+        .ca-cell-value.grade {
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .ca-cell-value.pass { color: var(--success); }
+        .ca-cell-value.fail { color: var(--danger); }
+        .ca-cell-highlight {
+            background: var(--bg-tint);
+        }
+
+        /* ═══ QUIZ TABLE ═══ */
+        .quiz-section {
+            margin-top: 16px;
+        }
+        .quiz-group {
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .quiz-group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--bg-tint);
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+        }
+        .quiz-group-header:hover { background: #eef2f7; }
+        .quiz-group-title {
+            font-size: 11px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .quiz-group-meta {
+            font-size: 9px;
+            color: var(--slate);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .attempt-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+        }
+        .attempt-table th {
+            background: var(--bg-tint);
+            padding: 6px 10px;
+            text-align: left;
+            font-size: 8.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--slate);
+            border-bottom: 1px solid var(--border);
+        }
+        .attempt-table td {
+            padding: 7px 10px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+        .attempt-table tr:last-child td { border-bottom: none; }
+        .attempt-table .score-col {
+            font-family: 'IBM Plex Mono', monospace;
+            font-weight: 600;
+            font-size: 11px;
+        }
+        .attempt-table .date-col {
+            font-size: 9px;
+            color: var(--slate);
+        }
+        .attempt-table .time-col {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 9px;
+            color: var(--slate);
+        }
+
+        /* Question details */
+        .questions-toggle {
+            font-size: 9px;
+            color: var(--info);
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-weight: 600;
+            padding: 2px 0;
+        }
+        .questions-toggle:hover { text-decoration: underline; }
+        .questions-panel {
+            display: none;
+            padding: 0;
+        }
+        .questions-panel.open { display: table-row; }
+        .questions-inner {
+            padding: 8px 10px 12px;
+            background: #fafbfd;
+        }
+        .question-item {
+            padding: 6px 0;
+            border-bottom: 1px dashed var(--border);
+            font-size: 10px;
+        }
+        .question-item:last-child { border-bottom: none; }
+        .q-number {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 9px;
+            font-weight: 600;
+            color: var(--slate);
+            margin-right: 6px;
+        }
+        .q-text {
+            font-weight: 500;
+            color: var(--navy);
+            margin-bottom: 3px;
+        }
+        .q-answer {
+            font-size: 9.5px;
+            padding: 2px 6px;
+            border-radius: 2px;
+            display: inline-block;
+            margin-top: 1px;
+        }
+        .q-answer.correct {
+            background: var(--success-bg);
+            color: var(--success);
+            border-left: 2px solid var(--success);
+        }
+        .q-answer.wrong {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border-left: 2px solid var(--danger);
+        }
+        .q-correct-note {
+            font-size: 9px;
+            color: var(--slate);
+            margin-left: 8px;
+        }
+
+        /* ═══ STATS ROW ═══ */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .stat-box {
+            padding: 10px;
+            background: var(--bg-tint);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            text-align: center;
+        }
+        .stat-value {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--navy);
+        }
+        .stat-label {
+            font-size: 8px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--slate);
+            margin-top: 2px;
+        }
+
+        /* ═══ SECTION TITLES ═══ */
+        .section-title {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--slate);
+            margin: 20px 0 8px;
+            padding-bottom: 4px;
+            border-bottom: 2px solid var(--navy);
+            display: inline-block;
+        }
+
+        /* ═══ FOOTER ═══ */
+        .doc-footer {
+            padding: 16px 32px;
+            background: var(--bg-tint);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 8.5px;
+            color: var(--slate);
+        }
+        .doc-footer-line {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .doc-footer strong { color: var(--navy-mid); }
+
+        /* ═══ NO DATA ═══ */
+        .no-data {
+            text-align: center;
+            padding: 24px;
+            color: var(--slate);
+            font-style: italic;
+            font-size: 11px;
+        }
+
+        /* ═══ PRINT ═══ */
+        @media print {
+            body { background: none; }
+            .controls { display: none !important; }
+            .document { margin: 0; box-shadow: none; max-width: none; }
+            .quiz-group-header { cursor: default; }
+            .questions-panel { display: table-row !important; }
+            .questions-toggle { display: none; }
+            .enrollment-section { page-break-inside: auto; }
+            .quiz-group { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Controls Bar -->
+    <div class="controls">
+        <a href="{{ url_for('main.students') }}" class="ctrl-btn ctrl-back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            Students
+        </a>
+        <span class="ctrl-title">{{ student.first_name }} {{ student.last_name }} &mdash; Academic Transcript</span>
+        <span class="ctrl-spacer"></span>
+        <button class="ctrl-btn ctrl-download" onclick="downloadPDF()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download PDF
+        </button>
+        <button class="ctrl-btn ctrl-print" onclick="window.print()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Print
+        </button>
+    </div>
+
+    <!-- Document -->
+    <div class="document" id="transcript">
+        <!-- Header -->
+        <div class="doc-header">
+            <div class="header-top">
+                <div class="header-logo">
+                    <div class="logo-mark">CS</div>
+                    <div>
+                        <div class="logo-text">CodeSync Academy</div>
+                        <div class="logo-sub">Learning Management System</div>
+                    </div>
+                </div>
+                <div class="header-meta">
+                    Generated: {{ now.strftime('%Y-%m-%d %H:%M') if now else 'N/A' }}<br>
+                    Document: TRANSCRIPT/{{ student.id[:8]|upper if student.id else 'N/A' }}
+                </div>
+            </div>
+            <div class="doc-title">Academic Transcript</div>
+            <div class="doc-subtitle">Comprehensive Academic Progress Report</div>
+        </div>
+
+        <!-- Student Info -->
+        <div class="student-info">
+            <div class="info-field">
+                <div class="info-label">Student Name</div>
+                <div class="info-value">{{ student.first_name }} {{ student.last_name }}</div>
+            </div>
+            <div class="info-field">
+                <div class="info-label">Email Address</div>
+                <div class="info-value" style="font-size:11px;">{{ student.email }}</div>
+            </div>
+            <div class="info-field">
+                <div class="info-label">Student ID</div>
+                <div class="info-value mono">{{ student.id[:8]|upper if student.id else 'N/A' }}</div>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="doc-content">
+            {% if enriched_enrollments %}
+            {% for item in enriched_enrollments %}
+            {% set enrollment = item.enrollment %}
+            {% set quiz_groups = item.quiz_groups %}
+            {% set ca = item.ca_score %}
+            {% set attempts = item.attempts %}
+
+            <div class="enrollment-section">
+                <!-- Enrollment Header -->
+                <div class="enrollment-header">
+                    <span class="enrollment-title">{{ enrollment.course.title if enrollment.course else 'Course' }}</span>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        {% if enrollment.status == 'completed' %}
+                        <span class="badge badge-completed">Completed</span>
+                        {% elif enrollment.status == 'active' %}
+                        <span class="badge badge-active">Active</span>
+                        {% else %}
+                        <span class="badge badge-pending">{{ enrollment.status|capitalize }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- CA Score Summary -->
+                {% if ca %}
+                <div class="ca-summary">
+                    <div class="ca-cell">
+                        <div class="ca-cell-label">Quiz Avg</div>
+                        <div class="ca-cell-value">{{ "%.1f"|format(ca.quiz_average_score|float) }}%</div>
+                    </div>
+                    <div class="ca-cell">
+                        <div class="ca-cell-label">Module Test Avg</div>
+                        <div class="ca-cell-value">{{ "%.1f"|format(ca.module_test_average_score|float) }}%</div>
+                    </div>
+                    <div class="ca-cell">
+                        <div class="ca-cell-label">CA Score</div>
+                        <div class="ca-cell-value">{{ "%.1f"|format(ca.ca_score|float) }}%</div>
+                    </div>
+                    <div class="ca-cell ca-cell-highlight">
+                        <div class="ca-cell-label">Final Grade</div>
+                        <div class="ca-cell-value">{{ "%.1f"|format(ca.final_grade|float) if ca.final_grade else '—' }}%</div>
+                    </div>
+                    <div class="ca-cell ca-cell-highlight">
+                        <div class="ca-cell-label">Grade</div>
+                        <div class="ca-cell-value grade">{{ ca.grade_letter or '—' }}</div>
+                    </div>
+                    <div class="ca-cell ca-cell-highlight">
+                        <div class="ca-cell-label">Result</div>
+                        {% if ca.passed %}
+                        <div class="ca-cell-value pass">PASS</div>
+                        {% elif ca.passed == false %}
+                        <div class="ca-cell-value fail">FAIL</div>
+                        {% else %}
+                        <div class="ca-cell-value" style="color:var(--slate);">—</div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Quiz Performance -->
+                {% if quiz_groups %}
+                <div class="section-title">Assessment Details</div>
+                <div class="quiz-section">
+                    {% for quiz_id, group in quiz_groups.items() %}
+                    <div class="quiz-group">
+                        <div class="quiz-group-header" onclick="this.parentElement.classList.toggle('expanded')">
+                            <div class="quiz-group-title">
+                                {{ group.title }}
+                                {% if group.quiz_type in ['module', 'module_test'] %}
+                                <span class="badge badge-module">Module Test</span>
+                                {% else %}
+                                <span class="badge badge-lesson">Lesson Quiz</span>
+                                {% endif %}
+                            </div>
+                            <div class="quiz-group-meta">
+                                <span>Pass: {{ group.passing_score }}%</span>
+                                <span>{{ group.attempts|length }} attempt{{ 's' if group.attempts|length != 1 }}</span>
+                                <span style="font-size:10px;opacity:0.6;">&#9660;</span>
+                            </div>
+                        </div>
+                        <table class="attempt-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:50px;">#</th>
+                                    <th>Score</th>
+                                    <th>Percentage</th>
+                                    <th>Result</th>
+                                    <th>Date</th>
+                                    <th>Duration</th>
+                                    <th style="width:60px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for attempt in group.attempts %}
+                                <tr>
+                                    <td><strong>{{ loop.index }}</strong></td>
+                                    <td class="score-col">{{ attempt.score }}/{{ attempt.max_score }}</td>
+                                    <td class="score-col">{{ "%.1f"|format(attempt.percentage) if attempt.percentage else '0' }}%</td>
+                                    <td>
+                                        {% if attempt.passed %}
+                                        <span class="badge badge-pass">Pass</span>
+                                        {% else %}
+                                        <span class="badge badge-fail">Fail</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="date-col">{{ attempt.completed_at or 'In Progress' }}</td>
+                                    <td class="time-col">
+                                        {% if attempt.time_taken_seconds %}
+                                        {{ (attempt.time_taken_seconds // 60) }}m {{ (attempt.time_taken_seconds % 60) }}s
+                                        {% else %}—{% endif %}
+                                    </td>
+                                    <td>
+                                        {% if attempt.questions %}
+                                        <button class="questions-toggle" onclick="toggleQuestions(this, event)">Details</button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% if attempt.questions %}
+                                <tr class="questions-panel" data-questions>
+                                    <td colspan="7">
+                                        <div class="questions-inner">
+                                            {% for q in attempt.questions %}
+                                            <div class="question-item">
+                                                <div class="q-text">
+                                                    <span class="q-number">Q{{ loop.index }}</span>
+                                                    {{ q.question_text }}
+                                                </div>
+                                                {% if q.student_answer %}
+                                                    {% if q.student_answer_text and q.correct_answer_text %}
+                                                        {% if q.student_answer_text == q.correct_answer_text %}
+                                                        <span class="q-answer correct">&#10003; {{ q.student_answer_text }}</span>
+                                                        {% else %}
+                                                        <span class="q-answer wrong">&#10007; {{ q.student_answer_text }}</span>
+                                                        <span class="q-correct-note">Correct: {{ q.correct_answer_text }}</span>
+                                                        {% endif %}
+                                                    {% else %}
+                                                        <span class="q-answer" style="background:#f1f5f9;color:var(--slate);">Answer: {{ q.student_answer }}</span>
+                                                    {% endif %}
+                                                {% else %}
+                                                <span class="q-answer" style="background:#f1f5f9;color:var(--slate-light);">No answer</span>
+                                                {% endif %}
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endif %}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="no-data">No assessment data available for this enrollment.</div>
+                {% endif %}
+
+                <!-- Stats -->
+                {% if attempts %}
+                <div class="stats-row">
+                    <div class="stat-box">
+                        <div class="stat-value">{{ attempts|length }}</div>
+                        <div class="stat-label">Total Attempts</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value">{{ attempts|selectattr('passed')|list|length }}</div>
+                        <div class="stat-label">Passed</div>
+                    </div>
+                    <div class="stat-box">
+                        {% set passed_count = attempts|selectattr('passed')|list|length %}
+                        <div class="stat-value">{{ "%.0f"|format((passed_count / attempts|length * 100) if attempts|length > 0 else 0) }}%</div>
+                        <div class="stat-label">Pass Rate</div>
+                    </div>
+                    <div class="stat-box">
+                        {% set scores = attempts|selectattr('percentage')|map(attribute='percentage')|list %}
+                        <div class="stat-value">{{ "%.1f"|format((scores|sum / scores|length) if scores|length > 0 else 0) }}%</div>
+                        <div class="stat-label">Avg Score</div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="no-data">No enrollment data available for this student.</div>
+            {% endif %}
+        </div>
+
+        <!-- Footer -->
+        <div class="doc-footer">
+            <div class="doc-footer-line">
+                <strong>CodeSync Academy</strong> &mdash; Academic Transcript &mdash; Confidential
+            </div>
+            <div class="doc-footer-line">
+                Page 1 &bull; Generated {{ now.strftime('%d %b %Y at %H:%M') if now else 'N/A' }}
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+    function toggleQuestions(btn, e) {
+        e.stopPropagation();
+        const row = btn.closest('tr');
+        const panel = row.nextElementSibling;
+        if (panel && panel.hasAttribute('data-questions')) {
+            panel.classList.toggle('open');
+            btn.textContent = panel.classList.contains('open') ? 'Hide' : 'Details';
+        }
+    }
+
+    // Auto-expand groups on click
+    document.querySelectorAll('.quiz-group-header').forEach(h => {
+        h.addEventListener('click', () => {
+            const group = h.parentElement;
+            group.classList.toggle('expanded');
+        });
+    });
+
+    function downloadPDF() {
+        const btn = document.querySelector('.ctrl-download');
+        const orig = btn.innerHTML;
+        btn.innerHTML = 'Generating...';
+        btn.disabled = true;
+
+        // Expand all question panels for PDF
+        document.querySelectorAll('.questions-panel').forEach(p => p.classList.add('open'));
+        document.querySelectorAll('.questions-toggle').forEach(b => b.style.display = 'none');
+
+        const doc = document.getElementById('transcript');
+        const controls = document.querySelector('.controls');
+        controls.style.display = 'none';
+        document.body.style.background = '#fff';
+
+        html2canvas(doc, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#ffffff',
+            width: doc.scrollWidth,
+            height: doc.scrollHeight,
+            windowWidth: doc.scrollWidth
+        }).then(canvas => {
+            const { jsPDF } = window.jspdf;
+            const imgData = canvas.toDataURL('image/png');
+            const imgW = 210;
+            const pageH = 297;
+            const imgH = (canvas.height * imgW) / canvas.width;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+
+            let heightLeft = imgH;
+            let position = 0;
+
+            pdf.addImage(imgData, 'PNG', 0, position, imgW, imgH);
+            heightLeft -= pageH;
+
+            while (heightLeft > 0) {
+                position = -(pageH * (Math.ceil((imgH - heightLeft) / pageH)));
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 0, position, imgW, imgH);
+                heightLeft -= pageH;
+            }
+
+            const name = '{{ student.first_name }}_{{ student.last_name }}'.replace(/\s+/g, '_');
+            pdf.save('Academic_Transcript_' + name + '.pdf');
+
+            controls.style.display = 'flex';
+            document.body.style.background = '';
+            document.querySelectorAll('.questions-panel').forEach(p => p.classList.remove('open'));
+            document.querySelectorAll('.questions-toggle').forEach(b => b.style.display = '');
+            btn.innerHTML = orig;
+            btn.disabled = false;
+        }).catch(() => {
+            controls.style.display = 'flex';
+            document.body.style.background = '';
+            btn.innerHTML = orig;
+            btn.disabled = false;
+            window.print();
+        });
+    }
+    </script>
+</body>
+</html>

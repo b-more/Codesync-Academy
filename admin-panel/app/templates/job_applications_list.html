@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block title %}Job Applications{% endblock %}
+{% block page_title %}Job Applications{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Job Applications</h4>
+        <p class="text-muted mb-0">Review and manage applications for open positions</p>
+    </div>
+    <div>
+        <a href="{{ url_for('main.applicants_list') }}" class="btn btn-outline-primary">
+            <i class="bi bi-people me-1"></i> View Applicants
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Filter by Position</label>
+                <select name="position_id" class="form-select">
+                    <option value="">All Positions</option>
+                    {% for position in positions %}
+                    <option value="{{ position.id }}" {% if current_position == position.id %}selected{% endif %}>
+                        {{ position.title }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Filter by Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="pending" {% if current_status == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="reviewing" {% if current_status == 'reviewing' %}selected{% endif %}>Reviewing</option>
+                    <option value="shortlisted" {% if current_status == 'shortlisted' %}selected{% endif %}>Shortlisted</option>
+                    <option value="interviewed" {% if current_status == 'interviewed' %}selected{% endif %}>Interviewed</option>
+                    <option value="offered" {% if current_status == 'offered' %}selected{% endif %}>Offered</option>
+                    <option value="rejected" {% if current_status == 'rejected' %}selected{% endif %}>Rejected</option>
+                    <option value="withdrawn" {% if current_status == 'withdrawn' %}selected{% endif %}>Withdrawn</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-funnel me-1"></i> Apply Filters
+                </button>
+                <a href="{{ url_for('main.job_applications_list') }}" class="btn btn-outline-secondary">
+                    Clear
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="row mb-4">
+    {% set pending_count = applications|selectattr('status', 'equalto', 'pending')|list|length %}
+    {% set reviewing_count = applications|selectattr('status', 'equalto', 'reviewing')|list|length %}
+    {% set shortlisted_count = applications|selectattr('status', 'equalto', 'shortlisted')|list|length %}
+    {% set offered_count = applications|selectattr('status', 'equalto', 'offered')|list|length %}
+
+    <div class="col-md-3">
+        <div class="card stat-card warning">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-0">Pending</h6>
+                        <h4 class="mb-0">{{ pending_count }}</h4>
+                    </div>
+                    <i class="bi bi-hourglass text-warning fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card info">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-0">Reviewing</h6>
+                        <h4 class="mb-0">{{ reviewing_count }}</h4>
+                    </div>
+                    <i class="bi bi-search text-info fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card primary">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-0">Shortlisted</h6>
+                        <h4 class="mb-0">{{ shortlisted_count }}</h4>
+                    </div>
+                    <i class="bi bi-star text-primary fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card success">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-0">Offered</h6>
+                        <h4 class="mb-0">{{ offered_count }}</h4>
+                    </div>
+                    <i class="bi bi-check-circle text-success fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Applications Table -->
+<div class="card">
+    <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>Applications ({{ applications|length }})</h6>
+    </div>
+    <div class="card-body p-0">
+        {% if applications %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Applicant</th>
+                        <th>Position</th>
+                        <th>Applied Date</th>
+                        <th>Status</th>
+                        <th>Documents</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in applications %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2" style="width: 36px; height: 36px; font-size: 0.8rem;">
+                                    {{ (app.applicant.first_name or 'A')[0] if app.applicant else 'A' }}{{ (app.applicant.last_name or '')[0] if app.applicant else '' }}
+                                </div>
+                                <div>
+                                    <div class="fw-semibold">
+                                        {{ app.applicant.first_name or '' }} {{ app.applicant.last_name or '' }}
+                                    </div>
+                                    <small class="text-muted">{{ app.applicant.email if app.applicant else 'Unknown' }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <strong>{{ app.position.title if app.position else 'Unknown' }}</strong>
+                            <br><small class="text-muted">{{ app.position.department if app.position else '' }}</small>
+                        </td>
+                        <td>{{ app.created_at[:10] if app.created_at else 'N/A' }}</td>
+                        <td>
+                            {% set status_colors = {
+                                'pending': 'warning',
+                                'reviewing': 'info',
+                                'shortlisted': 'primary',
+                                'interviewed': 'secondary',
+                                'offered': 'success',
+                                'rejected': 'danger',
+                                'withdrawn': 'dark'
+                            } %}
+                            <span class="badge bg-{{ status_colors.get(app.status, 'secondary') }}">
+                                {{ app.status|title }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if app.applicant %}
+                            <div class="d-flex gap-1">
+                                {% if app.applicant.cv_url %}
+                                <a href="{{ app.applicant.cv_url }}" target="_blank" class="badge bg-success text-decoration-none" title="View CV">
+                                    <i class="bi bi-file-earmark-text"></i> CV
+                                </a>
+                                {% endif %}
+                                {% if app.applicant.nrc_document_url %}
+                                <a href="{{ app.applicant.nrc_document_url }}" target="_blank" class="badge bg-info text-decoration-none" title="View NRC">
+                                    <i class="bi bi-card-text"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group">
+                                <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                                    Update Status
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <form action="{{ url_for('main.update_job_application_status', application_id=app.id) }}" method="POST" class="d-inline">
+                                            <input type="hidden" name="status" value="reviewing">
+                                            <button type="submit" class="dropdown-item">
+                                                <i class="bi bi-search me-2 text-info"></i>Mark Reviewing
+                                            </button>
+                                        </form>
+                                    </li>
+                                    <li>
+                                        <form action="{{ url_for('main.update_job_application_status', application_id=app.id) }}" method="POST" class="d-inline">
+                                            <input type="hidden" name="status" value="shortlisted">
+                                            <button type="submit" class="dropdown-item">
+                                                <i class="bi bi-star me-2 text-primary"></i>Shortlist
+                                            </button>
+                                        </form>
+                                    </li>
+                                    <li>
+                                        <form action="{{ url_for('main.update_job_application_status', application_id=app.id) }}" method="POST" class="d-inline">
+                                            <input type="hidden" name="status" value="interviewed">
+                                            <button type="submit" class="dropdown-item">
+                                                <i class="bi bi-person-video3 me-2 text-secondary"></i>Interviewed
+                                            </button>
+                                        </form>
+                                    </li>
+                                    <li>
+                                        <form action="{{ url_for('main.update_job_application_status', application_id=app.id) }}" method="POST" class="d-inline">
+                                            <input type="hidden" name="status" value="offered">
+                                            <button type="submit" class="dropdown-item">
+                                                <i class="bi bi-check-circle me-2 text-success"></i>Offer Position
+                                            </button>
+                                        </form>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <form action="{{ url_for('main.update_job_application_status', application_id=app.id) }}" method="POST" class="d-inline">
+                                            <input type="hidden" name="status" value="rejected">
+                                            <button type="submit" class="dropdown-item text-danger">
+                                                <i class="bi bi-x-circle me-2"></i>Reject
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                            {% if app.applicant %}
+                            <a href="{{ url_for('main.applicant_detail', applicant_id=app.applicant.id) }}" class="btn btn-sm btn-outline-secondary ms-1">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+            <h5 class="mt-3 text-muted">No applications found</h5>
+            <p class="text-muted">
+                {% if current_status or current_position %}
+                No applications match your current filters. Try clearing the filters.
+                {% else %}
+                Applications will appear here when applicants apply for open positions.
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

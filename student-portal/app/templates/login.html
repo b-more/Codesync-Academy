@@ -1,0 +1,746 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Student Portal{% endblock %}
+
+{% block auth_content %}
+<div class="login-container">
+    <!-- Animated Background Elements -->
+    <div class="floating-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+
+    <!-- Logo Animation -->
+    <div class="logo-container animate-fade-in">
+        <div class="logo-icon pulse-glow">
+            <i class="bi bi-code-square"></i>
+        </div>
+        <h1 class="brand-name">CodeSync<span>Academy</span></h1>
+    </div>
+
+    <!-- Login Form -->
+    <div class="login-card animate-slide-up">
+        <div class="card-header">
+            <h2 class="welcome-title">Welcome Back</h2>
+            <p class="welcome-subtitle">Sign in to continue learning</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('main.login') }}" class="login-form" id="loginForm">
+            <!-- Email Field -->
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="bi bi-envelope"></i>
+                    Email
+                </label>
+                <div class="input-container">
+                    <input
+                        type="email"
+                        name="email"
+                        class="form-input"
+                        placeholder="you@example.com"
+                        required
+                        autofocus
+                        autocomplete="email"
+                    >
+                    <div class="input-focus-border"></div>
+                </div>
+            </div>
+
+            <!-- Password Field -->
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="bi bi-lock"></i>
+                    Password
+                </label>
+                <div class="input-container">
+                    <input
+                        type="password"
+                        name="password"
+                        id="password"
+                        class="form-input"
+                        placeholder="Enter your password"
+                        required
+                        autocomplete="current-password"
+                    >
+                    <div class="input-focus-border"></div>
+                    <button type="button" class="toggle-password" onclick="togglePassword()">
+                        <i class="bi bi-eye" id="toggleIcon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Remember Me & Forgot Password -->
+            <div class="form-options">
+                <label class="checkbox-container">
+                    <input type="checkbox" name="remember">
+                    <span class="checkmark"></span>
+                    <span class="checkbox-label">Remember me</span>
+                </label>
+                <a href="{{ url_for('main.forgot_password') }}" class="forgot-link">
+                    Forgot password?
+                </a>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="btn-login" id="loginBtn">
+                <span class="btn-text">Sign In</span>
+                <span class="btn-loader">
+                    <i class="bi bi-arrow-repeat spin"></i>
+                </span>
+                <i class="bi bi-arrow-right btn-arrow"></i>
+            </button>
+        </form>
+    </div>
+
+    <!-- Footer -->
+    <div class="login-footer">
+        <p>Don't have an account? <a href="http://{{ request.host.split(':')[0] }}:14000/courses" class="apply-link">Apply for a course</a></p>
+        <div class="security-badge">
+            <i class="bi bi-shield-check"></i>
+            <span>256-bit encryption</span>
+        </div>
+    </div>
+</div>
+
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   COMPACT LOGIN PAGE - FITS ON ONE SCREEN
+═══════════════════════════════════════════════════════════════ */
+
+.login-container {
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+    padding: 10px 15px;
+}
+
+/* Floating Background Shapes */
+.floating-shapes {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+    overflow: hidden;
+}
+
+.shape {
+    position: absolute;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.08) 0%, rgba(20, 184, 166, 0.04) 100%);
+    animation: float 25s infinite ease-in-out;
+}
+
+.shape-1 {
+    width: 200px;
+    height: 200px;
+    top: -80px;
+    right: -80px;
+}
+
+.shape-2 {
+    width: 150px;
+    height: 150px;
+    bottom: 5%;
+    left: -40px;
+    animation-delay: -8s;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(251, 191, 36, 0.04) 100%);
+}
+
+.shape-3 {
+    width: 100px;
+    height: 100px;
+    top: 50%;
+    right: 5%;
+    animation-delay: -15s;
+}
+
+@keyframes float {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    50% { transform: translate(10px, -10px) rotate(3deg); }
+}
+
+/* Logo Container */
+.logo-container {
+    text-align: center;
+    margin-bottom: 1rem;
+}
+
+.logo-icon {
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(135deg, var(--cs-teal-700) 0%, var(--cs-teal-500) 100%);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 0.5rem;
+    box-shadow: 0 8px 25px rgba(13, 148, 136, 0.3);
+    transform: rotate(-5deg);
+    transition: transform 0.3s ease;
+}
+
+.logo-icon:hover {
+    transform: rotate(0deg) scale(1.05);
+}
+
+.logo-icon i {
+    font-size: 1.75rem;
+    color: white;
+}
+
+.pulse-glow {
+    animation: pulseGlow 3s infinite ease-in-out;
+}
+
+@keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 8px 25px rgba(13, 148, 136, 0.3); }
+    50% { box-shadow: 0 8px 35px rgba(13, 148, 136, 0.45); }
+}
+
+.brand-name {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--cs-slate-900);
+    margin: 0;
+}
+
+.brand-name span {
+    color: var(--cs-teal-600);
+}
+
+/* Login Card */
+.login-card {
+    background: white;
+    border-radius: 20px;
+    padding: 1.5rem;
+    box-shadow:
+        0 4px 6px -1px rgba(0, 0, 0, 0.1),
+        0 15px 30px -8px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    position: relative;
+    overflow: hidden;
+}
+
+.login-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--cs-teal-500), var(--cs-gold-400), var(--cs-teal-500));
+    background-size: 200% 100%;
+    animation: gradientMove 3s ease infinite;
+}
+
+@keyframes gradientMove {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+.card-header {
+    text-align: center;
+    margin-bottom: 1rem;
+}
+
+.welcome-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--cs-slate-900);
+    margin: 0 0 0.25rem;
+}
+
+.welcome-subtitle {
+    color: var(--cs-slate-500);
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+/* Form Styles */
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.form-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--cs-slate-700);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.form-label i {
+    color: var(--cs-teal-600);
+    font-size: 0.9rem;
+}
+
+.input-container {
+    position: relative;
+}
+
+.form-input {
+    width: 100%;
+    padding: 0.75rem 2.5rem 0.75rem 0.875rem;
+    font-size: 0.9rem;
+    font-family: inherit;
+    border: 2px solid var(--cs-slate-200);
+    border-radius: 10px;
+    background: var(--cs-slate-50);
+    color: var(--cs-slate-900);
+    transition: all 0.3s ease;
+    outline: none;
+}
+
+.form-input::placeholder {
+    color: var(--cs-slate-400);
+}
+
+.form-input:hover {
+    border-color: var(--cs-slate-300);
+    background: white;
+}
+
+.form-input:focus {
+    border-color: var(--cs-teal-500);
+    background: white;
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+}
+
+.input-focus-border {
+    display: none;
+}
+
+/* Toggle Password Button */
+.toggle-password {
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--cs-slate-400);
+    cursor: pointer;
+    padding: 0.2rem;
+    transition: color 0.2s ease;
+}
+
+.toggle-password:hover {
+    color: var(--cs-teal-600);
+}
+
+/* Form Options */
+.form-options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.checkbox-container {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    position: relative;
+    user-select: none;
+}
+
+.checkbox-container input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+}
+
+.checkmark {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--cs-slate-300);
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.checkbox-container:hover .checkmark {
+    border-color: var(--cs-teal-500);
+}
+
+.checkbox-container input:checked ~ .checkmark {
+    background: var(--cs-teal-600);
+    border-color: var(--cs-teal-600);
+}
+
+.checkmark::after {
+    content: '';
+    position: absolute;
+    display: none;
+    left: 4px;
+    top: 1px;
+    width: 4px;
+    height: 8px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.checkbox-container input:checked ~ .checkmark::after {
+    display: block;
+}
+
+.checkbox-label {
+    color: var(--cs-slate-600);
+    font-size: 0.8rem;
+}
+
+.forgot-link {
+    color: var(--cs-teal-600);
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.forgot-link:hover {
+    color: var(--cs-teal-700);
+    text-decoration: underline;
+}
+
+/* Login Button */
+.btn-login {
+    width: 100%;
+    padding: 0.75rem 1.25rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-family: inherit;
+    color: white;
+    background: linear-gradient(135deg, var(--cs-teal-700) 0%, var(--cs-teal-500) 100%);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3);
+    margin-top: 0.25rem;
+}
+
+.btn-login:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(13, 148, 136, 0.4);
+}
+
+.btn-login:active {
+    transform: translateY(0);
+}
+
+.btn-arrow {
+    transition: transform 0.3s ease;
+}
+
+.btn-login:hover .btn-arrow {
+    transform: translateX(3px);
+}
+
+.btn-loader {
+    display: none;
+}
+
+.btn-login.loading .btn-text,
+.btn-login.loading .btn-arrow {
+    display: none;
+}
+
+.btn-login.loading .btn-loader {
+    display: inline-flex;
+}
+
+.spin {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* Footer */
+.login-footer {
+    text-align: center;
+    margin-top: 1rem;
+    color: var(--cs-slate-600);
+    font-size: 0.8rem;
+}
+
+.login-footer p {
+    margin: 0 0 0.5rem 0;
+}
+
+.apply-link {
+    color: var(--cs-teal-600);
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.apply-link:hover {
+    color: var(--cs-teal-700);
+    text-decoration: underline;
+}
+
+/* Security Badge */
+.security-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    color: var(--cs-slate-400);
+    font-size: 0.7rem;
+}
+
+.security-badge i {
+    color: var(--cs-teal-500);
+    font-size: 0.8rem;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════════════════════════════ */
+
+.animate-fade-in {
+    animation: fadeIn 0.5s ease forwards;
+}
+
+.animate-slide-up {
+    animation: slideUp 0.5s ease forwards;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE - NO SCROLL ON ANY DEVICE
+═══════════════════════════════════════════════════════════════ */
+
+@media (max-width: 480px) {
+    .login-container {
+        padding: 8px 12px;
+    }
+
+    .login-card {
+        padding: 1.25rem;
+        border-radius: 16px;
+    }
+
+    .logo-container {
+        margin-bottom: 0.75rem;
+    }
+
+    .logo-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+    }
+
+    .logo-icon i {
+        font-size: 1.5rem;
+    }
+
+    .brand-name {
+        font-size: 1.2rem;
+    }
+
+    .card-header {
+        margin-bottom: 0.75rem;
+    }
+
+    .welcome-title {
+        font-size: 1.15rem;
+    }
+
+    .welcome-subtitle {
+        font-size: 0.8rem;
+    }
+
+    .login-form {
+        gap: 0.7rem;
+    }
+
+    .form-input {
+        padding: 0.65rem 2.25rem 0.65rem 0.75rem;
+        font-size: 0.85rem;
+    }
+
+    .btn-login {
+        padding: 0.65rem 1rem;
+        font-size: 0.85rem;
+    }
+
+    .login-footer {
+        margin-top: 0.75rem;
+        font-size: 0.75rem;
+    }
+}
+
+@media (max-height: 700px) {
+    .login-container {
+        padding: 5px 10px;
+    }
+
+    .logo-container {
+        margin-bottom: 0.5rem;
+    }
+
+    .logo-icon {
+        width: 44px;
+        height: 44px;
+    }
+
+    .logo-icon i {
+        font-size: 1.4rem;
+    }
+
+    .brand-name {
+        font-size: 1.1rem;
+    }
+
+    .login-card {
+        padding: 1rem;
+    }
+
+    .card-header {
+        margin-bottom: 0.6rem;
+    }
+
+    .welcome-title {
+        font-size: 1.1rem;
+    }
+
+    .login-form {
+        gap: 0.6rem;
+    }
+
+    .form-group {
+        gap: 0.25rem;
+    }
+
+    .form-input {
+        padding: 0.6rem 2rem 0.6rem 0.7rem;
+    }
+
+    .btn-login {
+        padding: 0.6rem;
+    }
+
+    .login-footer {
+        margin-top: 0.5rem;
+    }
+}
+</style>
+
+<script>
+// Toggle password visibility
+function togglePassword() {
+    const passwordInput = document.getElementById('password');
+    const toggleIcon = document.getElementById('toggleIcon');
+
+    if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        toggleIcon.classList.remove('bi-eye');
+        toggleIcon.classList.add('bi-eye-slash');
+    } else {
+        passwordInput.type = 'password';
+        toggleIcon.classList.remove('bi-eye-slash');
+        toggleIcon.classList.add('bi-eye');
+    }
+}
+
+// Form submission with loading state
+document.getElementById('loginForm').addEventListener('submit', function(e) {
+    const btn = document.getElementById('loginBtn');
+    btn.classList.add('loading');
+    btn.disabled = true;
+});
+
+// Add ripple effect to button
+document.querySelector('.btn-login').addEventListener('click', function(e) {
+    const ripple = document.createElement('span');
+    const rect = this.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const x = e.clientX - rect.left - size / 2;
+    const y = e.clientY - rect.top - size / 2;
+
+    ripple.style.cssText = `
+        position: absolute;
+        width: ${size}px;
+        height: ${size}px;
+        left: ${x}px;
+        top: ${y}px;
+        background: rgba(255,255,255,0.3);
+        border-radius: 50%;
+        transform: scale(0);
+        animation: ripple 0.6s ease-out;
+        pointer-events: none;
+    `;
+
+    this.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 600);
+});
+
+// Input validation visual feedback
+document.querySelectorAll('.form-input').forEach(input => {
+    input.addEventListener('input', function() {
+        if (this.validity.valid && this.value) {
+            this.classList.add('valid');
+        } else {
+            this.classList.remove('valid');
+        }
+    });
+});
+</script>
+
+<style>
+@keyframes ripple {
+    to {
+        transform: scale(4);
+        opacity: 0;
+    }
+}
+</style>
+{% endblock %}

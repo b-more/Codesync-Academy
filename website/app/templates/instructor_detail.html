@@ -1,0 +1,604 @@
+{% extends "base.html" %}
+
+{% block title %}{{ instructor.name }} - Instructor at CodeSync Academy{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ═══════════════════════════════════════════════════════════════
+       INSTRUCTOR DETAIL PAGE
+    ═══════════════════════════════════════════════════════════════ */
+
+    .instructor-hero {
+        position: relative;
+        padding: 140px 0 80px;
+        background: var(--gradient-hero);
+        overflow: hidden;
+    }
+
+    .instructor-hero::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+            radial-gradient(circle at 30% 70%, rgba(20, 184, 166, 0.15) 0%, transparent 50%),
+            radial-gradient(circle at 70% 30%, rgba(245, 158, 11, 0.1) 0%, transparent 40%);
+    }
+
+    .instructor-hero-content {
+        position: relative;
+        z-index: 2;
+    }
+
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--cs-slate-400);
+        text-decoration: none;
+        font-size: 0.9rem;
+        margin-bottom: 32px;
+        transition: all 0.3s ease;
+    }
+
+    .back-link:hover {
+        color: var(--cs-teal-300);
+        transform: translateX(-4px);
+    }
+
+    .instructor-profile-card {
+        display: flex;
+        gap: 48px;
+        align-items: flex-start;
+    }
+
+    @media (max-width: 991px) {
+        .instructor-profile-card {
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+    }
+
+    .instructor-photo-wrapper {
+        flex-shrink: 0;
+    }
+
+    .instructor-photo {
+        width: 280px;
+        height: 350px;
+        border-radius: 24px;
+        overflow: hidden;
+        border: 4px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+    }
+
+    .instructor-photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top;
+    }
+
+    .instructor-info {
+        flex: 1;
+    }
+
+    .instructor-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 20px;
+        background: var(--gradient-teal);
+        border-radius: 50px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: white;
+        margin-bottom: 20px;
+    }
+
+    .instructor-name-large {
+        font-size: clamp(2.5rem, 4vw, 3.5rem);
+        font-weight: 800;
+        color: white;
+        margin-bottom: 12px;
+        line-height: 1.2;
+    }
+
+    .instructor-role {
+        font-size: 1.25rem;
+        color: var(--cs-teal-300);
+        font-weight: 600;
+        margin-bottom: 24px;
+    }
+
+    .instructor-tagline {
+        font-size: 1.1rem;
+        color: var(--cs-slate-300);
+        line-height: 1.7;
+        max-width: 600px;
+        margin-bottom: 32px;
+    }
+
+    @media (max-width: 991px) {
+        .instructor-tagline {
+            margin-left: auto;
+            margin-right: auto;
+        }
+    }
+
+    .instructor-stats {
+        display: flex;
+        gap: 32px;
+        flex-wrap: wrap;
+        margin-bottom: 32px;
+    }
+
+    @media (max-width: 991px) {
+        .instructor-stats {
+            justify-content: center;
+        }
+    }
+
+    .instructor-stat {
+        text-align: left;
+    }
+
+    @media (max-width: 991px) {
+        .instructor-stat {
+            text-align: center;
+        }
+    }
+
+    .instructor-stat-value {
+        font-size: 2rem;
+        font-weight: 800;
+        background: var(--gradient-gold);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        line-height: 1.2;
+    }
+
+    .instructor-stat-label {
+        font-size: 0.85rem;
+        color: var(--cs-slate-400);
+    }
+
+    .instructor-social-links {
+        display: flex;
+        gap: 12px;
+    }
+
+    @media (max-width: 991px) {
+        .instructor-social-links {
+            justify-content: center;
+        }
+    }
+
+    .instructor-social-link {
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 14px;
+        color: white;
+        font-size: 1.25rem;
+        transition: all 0.3s ease;
+    }
+
+    .instructor-social-link:hover {
+        background: var(--cs-teal-500);
+        border-color: var(--cs-teal-500);
+        color: white;
+        transform: translateY(-4px);
+    }
+
+    /* About Section */
+    .instructor-about {
+        padding: 80px 0;
+        background: white;
+    }
+
+    .about-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 60px;
+    }
+
+    @media (max-width: 991px) {
+        .about-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .about-content h2 {
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--cs-slate-900);
+        margin-bottom: 24px;
+    }
+
+    .about-content p {
+        font-size: 1.05rem;
+        color: var(--cs-slate-600);
+        line-height: 1.8;
+        margin-bottom: 20px;
+    }
+
+    .about-sidebar h3 {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 2px solid var(--cs-teal-500);
+    }
+
+    .certification-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 32px 0;
+    }
+
+    .certification-list li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--cs-slate-100);
+        color: var(--cs-slate-600);
+        font-size: 0.95rem;
+    }
+
+    .certification-list li i {
+        color: var(--cs-teal-500);
+        font-size: 1.1rem;
+    }
+
+    .skill-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .skill-tag {
+        padding: 8px 16px;
+        background: var(--cs-slate-100);
+        border-radius: 8px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--cs-slate-700);
+        transition: all 0.3s ease;
+    }
+
+    .skill-tag:hover {
+        background: var(--cs-teal-100);
+        color: var(--cs-teal-700);
+    }
+
+    /* Courses Section */
+    .instructor-courses {
+        padding: 80px 0;
+        background: var(--cs-slate-50);
+    }
+
+    .courses-taught-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 24px;
+    }
+
+    @media (max-width: 767px) {
+        .courses-taught-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .course-taught-card {
+        display: flex;
+        gap: 20px;
+        padding: 24px;
+        background: white;
+        border-radius: 16px;
+        border: 1px solid var(--cs-slate-200);
+        transition: all 0.3s ease;
+        text-decoration: none;
+    }
+
+    .course-taught-card:hover {
+        border-color: var(--cs-teal-300);
+        box-shadow: var(--shadow-lg);
+        transform: translateX(8px);
+    }
+
+    .course-taught-icon {
+        width: 56px;
+        height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        font-size: 1.5rem;
+        color: white;
+        flex-shrink: 0;
+    }
+
+    .course-taught-content h4 {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        margin-bottom: 6px;
+    }
+
+    .course-taught-content p {
+        font-size: 0.9rem;
+        color: var(--cs-slate-500);
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    /* Quote Section */
+    .instructor-quote {
+        padding: 80px 0;
+        background: var(--cs-slate-900);
+    }
+
+    .quote-content {
+        max-width: 800px;
+        margin: 0 auto;
+        text-align: center;
+    }
+
+    .quote-icon {
+        font-size: 4rem;
+        color: var(--cs-teal-500);
+        opacity: 0.5;
+        margin-bottom: 24px;
+    }
+
+    .quote-text {
+        font-size: 1.75rem;
+        font-weight: 500;
+        color: white;
+        line-height: 1.5;
+        font-style: italic;
+        margin-bottom: 32px;
+    }
+
+    .quote-author {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+    }
+
+    .quote-author img {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+    .quote-author-info h4 {
+        font-size: 1rem;
+        font-weight: 700;
+        color: white;
+        margin-bottom: 4px;
+    }
+
+    .quote-author-info p {
+        font-size: 0.85rem;
+        color: var(--cs-slate-400);
+        margin: 0;
+    }
+
+    /* Contact CTA */
+    .instructor-cta {
+        padding: 80px 0;
+        background: white;
+    }
+
+    .cta-card {
+        background: var(--gradient-hero);
+        border-radius: 32px;
+        padding: 60px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .cta-card::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 50% 50%, rgba(20, 184, 166, 0.2) 0%, transparent 60%);
+    }
+
+    .cta-card-content {
+        position: relative;
+        z-index: 2;
+    }
+
+    .cta-card h2 {
+        font-size: 2rem;
+        font-weight: 800;
+        color: white;
+        margin-bottom: 16px;
+    }
+
+    .cta-card p {
+        font-size: 1.1rem;
+        color: var(--cs-slate-300);
+        margin-bottom: 32px;
+        max-width: 500px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="instructor-hero">
+    <div class="container">
+        <div class="instructor-hero-content">
+            <a href="{{ url_for('main.instructors') }}" class="back-link">
+                <i class="bi bi-arrow-left"></i>
+                Back to All Instructors
+            </a>
+
+            <div class="instructor-profile-card">
+                <div class="instructor-photo-wrapper">
+                    <div class="instructor-photo">
+                        {% if instructor.image %}
+                        <img src="{{ instructor.image }}" alt="{{ instructor.name }}">
+                        {% else %}
+                        <div style="width: 100%; height: 100%; background: linear-gradient(135deg, var(--cs-slate-700), var(--cs-slate-800)); display: flex; align-items: center; justify-content: center;">
+                            <i class="bi bi-person-circle" style="font-size: 6rem; color: var(--cs-slate-500);"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="instructor-info">
+                    <div class="instructor-badge">
+                        <i class="bi bi-patch-check-fill"></i>
+                        {{ instructor.specialty }}
+                    </div>
+                    <h1 class="instructor-name-large">{{ instructor.name }}</h1>
+                    <div class="instructor-role">{{ instructor.title }}</div>
+                    <p class="instructor-tagline">{{ instructor.tagline }}</p>
+
+                    <div class="instructor-stats">
+                        <div class="instructor-stat">
+                            <div class="instructor-stat-value">{{ instructor.years_experience }}+</div>
+                            <div class="instructor-stat-label">Years Experience</div>
+                        </div>
+                        <div class="instructor-stat">
+                            <div class="instructor-stat-value">{{ instructor.students_trained }}</div>
+                            <div class="instructor-stat-label">Students Trained</div>
+                        </div>
+                        <div class="instructor-stat">
+                            <div class="instructor-stat-value">{{ instructor.courses_count }}</div>
+                            <div class="instructor-stat-label">Courses Teaching</div>
+                        </div>
+                    </div>
+
+                    <div class="instructor-social-links">
+                        <a href="#" class="instructor-social-link"><i class="bi bi-linkedin"></i></a>
+                        <a href="#" class="instructor-social-link"><i class="bi bi-twitter-x"></i></a>
+                        <a href="#" class="instructor-social-link"><i class="bi bi-envelope-fill"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- About Section -->
+<section class="instructor-about">
+    <div class="container">
+        <div class="about-grid">
+            <div class="about-content">
+                <h2>About {{ instructor.name.split()[0] }}</h2>
+                {% for paragraph in instructor.bio_full %}
+                <p>{{ paragraph }}</p>
+                {% endfor %}
+            </div>
+            <div class="about-sidebar">
+                <h3>Certifications & Credentials</h3>
+                <ul class="certification-list">
+                    {% for cert in instructor.certifications %}
+                    <li>
+                        <i class="bi bi-patch-check-fill"></i>
+                        {{ cert }}
+                    </li>
+                    {% endfor %}
+                </ul>
+
+                <h3>Skills & Expertise</h3>
+                <div class="skill-tags">
+                    {% for skill in instructor.skills %}
+                    <span class="skill-tag">{{ skill }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Courses Section -->
+<section class="instructor-courses">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-label">
+                <i class="bi bi-journal-richtext"></i>
+                Courses
+            </span>
+            <h2 class="section-title">Courses Taught by {{ instructor.name.split()[0] }}</h2>
+            <p class="section-subtitle">Enroll in any of these courses to learn directly from {{ instructor.name.split()[0] }}</p>
+        </div>
+
+        <div class="courses-taught-grid">
+            {% for course in instructor.courses %}
+            <a href="{{ url_for('main.courses') }}" class="course-taught-card">
+                <div class="course-taught-icon" style="background: {{ course.color }};">
+                    <i class="bi {{ course.icon }}"></i>
+                </div>
+                <div class="course-taught-content">
+                    <h4>{{ course.name }}</h4>
+                    <p>{{ course.description }}</p>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Quote Section -->
+<section class="instructor-quote">
+    <div class="container">
+        <div class="quote-content">
+            <i class="bi bi-quote quote-icon"></i>
+            <p class="quote-text">"{{ instructor.quote }}"</p>
+            <div class="quote-author">
+                {% if instructor.image %}
+                <img src="{{ instructor.image }}" alt="{{ instructor.name }}">
+                {% else %}
+                <div style="width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, var(--cs-slate-600), var(--cs-slate-700)); display: flex; align-items: center; justify-content: center;">
+                    <i class="bi bi-person-fill" style="font-size: 1.5rem; color: var(--cs-slate-400);"></i>
+                </div>
+                {% endif %}
+                <div class="quote-author-info">
+                    <h4>{{ instructor.name }}</h4>
+                    <p>{{ instructor.title }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="instructor-cta">
+    <div class="container">
+        <div class="cta-card">
+            <div class="cta-card-content">
+                <h2>Ready to Learn from {{ instructor.name.split()[0] }}?</h2>
+                <p>Join one of {{ instructor.name.split()[0] }}'s courses and gain practical skills from an industry expert.</p>
+                <div class="d-flex gap-3 justify-content-center flex-wrap">
+                    <a href="{{ url_for('main.courses') }}" class="btn-cs btn-gold-cs">
+                        <i class="bi bi-rocket-takeoff"></i>
+                        View Courses
+                    </a>
+                    <a href="{{ url_for('main.contact') }}" class="btn-cs btn-secondary-cs">
+                        <i class="bi bi-whatsapp"></i>
+                        Contact Us
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

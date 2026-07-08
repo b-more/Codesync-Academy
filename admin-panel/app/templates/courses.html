@@ -1,0 +1,480 @@
+{% extends "base.html" %}
+{% block title %}Courses{% endblock %}
+{% block page_title %}Course Management{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary bg-opacity-10 rounded-circle p-3 me-3">
+                        <i class="bi bi-collection text-primary fs-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="mb-0">{{ stats.total }}</h3>
+                        <small class="text-muted">Total Courses</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="bg-success bg-opacity-10 rounded-circle p-3 me-3">
+                        <i class="bi bi-check-circle text-success fs-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="mb-0">{{ stats.published }}</h3>
+                        <small class="text-muted">Published</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="bg-warning bg-opacity-10 rounded-circle p-3 me-3">
+                        <i class="bi bi-pencil text-warning fs-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="mb-0">{{ stats.draft }}</h3>
+                        <small class="text-muted">Drafts</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="bg-info bg-opacity-10 rounded-circle p-3 me-3">
+                        <i class="bi bi-star text-info fs-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="mb-0">{{ stats.featured }}</h3>
+                        <small class="text-muted">Featured</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters and Actions -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small text-muted">Search</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" name="search" placeholder="Search courses..." value="{{ filters.search }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Category</label>
+                <select class="form-select" name="category">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if filters.category == cat.id|string %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Status</label>
+                <select class="form-select" name="status">
+                    <option value="">All Status</option>
+                    <option value="published" {% if filters.status == 'published' %}selected{% endif %}>Published</option>
+                    <option value="draft" {% if filters.status == 'draft' %}selected{% endif %}>Draft</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary flex-grow-1">
+                    <i class="bi bi-funnel me-1"></i>Filter
+                </button>
+                <a href="{{ url_for('main.courses') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addCourseModal">
+                    <i class="bi bi-plus-lg me-1"></i>Add Course
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Courses Grid -->
+<div class="row g-4">
+    {% if courses %}
+        {% for course in courses %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm h-100 course-card">
+                <div class="position-relative">
+                    {% if course.thumbnail %}
+                    <img src="{{ course.thumbnail }}" class="card-img-top" style="height: 180px; object-fit: cover;">
+                    {% else %}
+                    <div class="card-img-top bg-gradient d-flex align-items-center justify-content-center" style="height: 180px; background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-medium) 100%);">
+                        <i class="bi bi-mortarboard text-white display-4"></i>
+                    </div>
+                    {% endif %}
+                    <div class="position-absolute top-0 end-0 p-2">
+                        {% if course.is_featured %}
+                        <span class="badge bg-warning text-dark me-1"><i class="bi bi-star-fill me-1"></i>Featured</span>
+                        {% endif %}
+                        <span class="badge bg-{% if course.is_published %}success{% else %}secondary{% endif %}">
+                            {{ 'Published' if course.is_published else 'Draft' }}
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <span class="badge bg-light text-dark">{{ course.category.name if course.category else 'Uncategorized' }}</span>
+                            <span class="badge bg-{% if course.delivery_mode == 'online' %}info{% elif course.delivery_mode == 'physical' %}secondary{% else %}purple{% endif %} bg-opacity-75">
+                                <i class="bi bi-{% if course.delivery_mode == 'online' %}wifi{% elif course.delivery_mode == 'physical' %}building{% else %}shuffle{% endif %} me-1"></i>{{ course.delivery_mode|capitalize if course.delivery_mode else 'Online' }}
+                            </span>
+                        </div>
+                        <span class="badge bg-{% if course.difficulty_level == 'beginner' %}success{% elif course.difficulty_level == 'intermediate' %}warning{% else %}danger{% endif %} bg-opacity-75">
+                            {{ course.difficulty_level|capitalize if course.difficulty_level else 'All Levels' }}
+                        </span>
+                    </div>
+                    <h5 class="card-title mb-2">{{ course.title }}</h5>
+                    <p class="card-text text-muted small mb-3">
+                        {{ course.short_description[:100] if course.short_description else 'No description available' }}{% if course.short_description and course.short_description|length > 100 %}...{% endif %}
+                    </p>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <span class="h5 text-primary mb-0">{{ course.currency }} {{ "{:,.0f}".format(course.price|float) }}</span>
+                            {% if course.discount_price %}
+                            <small class="text-muted text-decoration-line-through ms-1">{{ course.currency }} {{ "{:,.0f}".format(course.discount_price|float) }}</small>
+                            {% endif %}
+                        </div>
+                        <div class="text-muted small">
+                            <i class="bi bi-clock me-1"></i>{{ course.duration_hours or 0 }}h
+                        </div>
+                    </div>
+                    <div class="row g-2 text-center border-top pt-3">
+                        <div class="col-4">
+                            <small class="text-muted d-block">Modules</small>
+                            <strong>{{ course.modules|length if course.modules else 0 }}</strong>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-muted d-block">Enrolled</small>
+                            <strong>{{ course.enrollment_count if course.enrollment_count else 0 }}</strong>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-muted d-block">Rating</small>
+                            <strong><i class="bi bi-star-fill text-warning small"></i> {{ course.rating if course.rating else '-' }}</strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-top-0">
+                    <div class="btn-group w-100">
+                        <a href="{{ url_for('main.course_detail', course_id=course.id) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-eye me-1"></i>View
+                        </a>
+                        <a href="{{ url_for('main.edit_course', course_id=course.id) }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-pencil me-1"></i>Edit
+                        </a>
+                        <button type="button" class="btn btn-outline-{% if course.is_published %}warning{% else %}success{% endif %} btn-sm" onclick="togglePublish('{{ course.id }}', {{ 'true' if course.is_published else 'false' }})">
+                            <i class="bi bi-{% if course.is_published %}eye-slash{% else %}check-circle{% endif %} me-1"></i>
+                            {{ 'Unpublish' if course.is_published else 'Publish' }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-journal-x display-1 text-muted"></i>
+                    <h4 class="mt-3">No Courses Found</h4>
+                    <p class="text-muted">
+                        {% if filters.search or filters.category or filters.status %}
+                        No courses match your filters. Try adjusting your search criteria.
+                        {% else %}
+                        Get started by adding your first course.
+                        {% endif %}
+                    </p>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addCourseModal">
+                        <i class="bi bi-plus-lg me-2"></i>Add New Course
+                    </button>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Add Course Modal -->
+<div class="modal fade" id="addCourseModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Add New Course</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('main.create_course') }}" method="POST" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <!-- Course Image Upload -->
+                        <div class="col-12">
+                            <label class="form-label">Course Image</label>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="image-preview-container" id="imagePreviewContainer">
+                                        <div class="image-placeholder" id="imagePlaceholder">
+                                            <i class="bi bi-image text-muted"></i>
+                                            <span class="text-muted small">No image selected</span>
+                                        </div>
+                                        <img id="imagePreview" class="img-preview d-none" alt="Course preview">
+                                    </div>
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="upload-zone" id="courseImageZone" onclick="document.getElementById('courseImage').click()">
+                                        <i class="bi bi-cloud-arrow-up fs-2 text-muted"></i>
+                                        <p class="mb-1"><strong>Click to upload</strong> or drag and drop</p>
+                                        <small class="text-muted">PNG, JPG, WEBP (max 5MB, recommended 800x450px)</small>
+                                    </div>
+                                    <input type="file" id="courseImage" name="course_image" accept="image/png,image/jpeg,image/webp" class="d-none" onchange="previewCourseImage(this)">
+                                    <div class="mt-2">
+                                        <small class="text-muted">Or enter image URL:</small>
+                                        <input type="text" class="form-control form-control-sm mt-1" name="thumbnail_url" placeholder="https://example.com/image.jpg">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-8">
+                            <label class="form-label">Course Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="title" required placeholder="e.g., Python Programming Fundamentals">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Category</label>
+                            <select class="form-select" name="category_id">
+                                <option value="">Select Category</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Short Description</label>
+                            <textarea class="form-control" name="short_description" rows="2" placeholder="Brief overview of the course..."></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Full Description</label>
+                            <textarea class="form-control" name="full_description" rows="4" placeholder="Detailed course description..."></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Price (ZMW) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="price" required min="0" step="0.01" placeholder="0.00">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Duration (Hours)</label>
+                            <input type="number" class="form-control" name="duration_hours" min="1" placeholder="e.g., 40">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Difficulty Level</label>
+                            <select class="form-select" name="difficulty_level">
+                                <option value="beginner">Beginner</option>
+                                <option value="intermediate">Intermediate</option>
+                                <option value="advanced">Advanced</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Delivery Mode</label>
+                            <select class="form-select" name="delivery_mode">
+                                <option value="online">Online</option>
+                                <option value="physical">Physical</option>
+                                <option value="blended">Blended</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" class="form-control" name="start_date">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">End Date</label>
+                            <input type="date" class="form-control" name="end_date">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Prerequisites</label>
+                            <textarea class="form-control" name="prerequisites" rows="2" placeholder="What students should know before taking this course..."></textarea>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="is_featured" id="isFeatured">
+                                <label class="form-check-label" for="isFeatured">
+                                    <i class="bi bi-star text-warning me-1"></i>Feature this course on homepage
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-1"></i>Create Course
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.course-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.course-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+}
+.bg-purple {
+    background-color: #6f42c1 !important;
+    color: white;
+}
+
+/* Image Upload Styles */
+.image-preview-container {
+    width: 100%;
+    height: 150px;
+    border: 2px dashed #dee2e6;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f9fa;
+}
+
+.image-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #6c757d;
+}
+
+.image-placeholder i {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.img-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.upload-zone {
+    border: 2px dashed #dee2e6;
+    border-radius: 8px;
+    padding: 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: #f8f9fa;
+}
+
+.upload-zone:hover {
+    border-color: #0d6efd;
+    background: #e7f1ff;
+}
+
+.upload-zone.dragover {
+    border-color: #0d6efd;
+    background: #e7f1ff;
+}
+
+.upload-zone.has-file {
+    border-color: #198754;
+    background: #d1e7dd;
+}
+</style>
+
+<script>
+function togglePublish(courseId, isPublished) {
+    const action = isPublished ? 'unpublish' : 'publish';
+    if (confirm(`Are you sure you want to ${action} this course?`)) {
+        fetch(`/courses/${courseId}/${action}`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        }).then(response => {
+            if (response.ok) {
+                window.location.reload();
+            } else {
+                alert('Failed to update course status');
+            }
+        });
+    }
+}
+
+// Course image preview
+function previewCourseImage(input) {
+    const preview = document.getElementById('imagePreview');
+    const placeholder = document.getElementById('imagePlaceholder');
+    const uploadZone = document.getElementById('courseImageZone');
+
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+
+        // Validate file size (5MB max)
+        if (file.size > 5 * 1024 * 1024) {
+            alert('File size must be less than 5MB');
+            input.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.src = e.target.result;
+            preview.classList.remove('d-none');
+            placeholder.classList.add('d-none');
+            uploadZone.classList.add('has-file');
+            uploadZone.innerHTML = `
+                <i class="bi bi-check-circle-fill fs-2 text-success"></i>
+                <p class="mb-1 text-success"><strong>${file.name}</strong></p>
+                <small class="text-muted">${(file.size / 1024 / 1024).toFixed(2)} MB - Click to change</small>
+            `;
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+// Drag and drop support
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadZone = document.getElementById('courseImageZone');
+    if (uploadZone) {
+        uploadZone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            this.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            this.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            this.classList.remove('dragover');
+            const input = document.getElementById('courseImage');
+            if (e.dataTransfer.files.length) {
+                input.files = e.dataTransfer.files;
+                previewCourseImage(input);
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

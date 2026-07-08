@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+
+{% block title %}My Dashboard - Job Applicant Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-section {
+        padding: 140px 0 80px;
+        background: var(--cs-slate-50);
+        min-height: 100vh;
+    }
+
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 32px;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .dashboard-header h1 {
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--cs-slate-900);
+    }
+
+    .dashboard-nav {
+        display: flex;
+        gap: 12px;
+    }
+
+    .dashboard-nav a {
+        padding: 10px 20px;
+        background: white;
+        border: 2px solid var(--cs-slate-200);
+        border-radius: 10px;
+        color: var(--cs-slate-700);
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .dashboard-nav a:hover, .dashboard-nav a.active {
+        background: var(--cs-teal-500);
+        border-color: var(--cs-teal-500);
+        color: white;
+    }
+
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+    }
+
+    @media (max-width: 991px) {
+        .dashboard-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .dashboard-card {
+        background: white;
+        border-radius: 20px;
+        padding: 28px;
+        border: 1px solid var(--cs-slate-200);
+    }
+
+    .dashboard-card h3 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .dashboard-card h3 i {
+        color: var(--cs-teal-500);
+    }
+
+    /* Profile Progress */
+    .profile-progress {
+        margin-bottom: 24px;
+    }
+
+    .progress-bar-bg {
+        height: 12px;
+        background: var(--cs-slate-100);
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .progress-bar-fill {
+        height: 100%;
+        background: var(--gradient-teal);
+        border-radius: 6px;
+        transition: width 0.5s ease;
+    }
+
+    .progress-label {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+        font-size: 0.85rem;
+        color: var(--cs-slate-500);
+    }
+
+    /* Document Checklist */
+    .doc-checklist {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .doc-checklist li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--cs-slate-100);
+    }
+
+    .doc-checklist li:last-child {
+        border-bottom: none;
+    }
+
+    .doc-name {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--cs-slate-700);
+    }
+
+    .doc-status {
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .doc-status.uploaded {
+        background: rgba(16, 185, 129, 0.1);
+        color: #059669;
+    }
+
+    .doc-status.missing {
+        background: rgba(239, 68, 68, 0.1);
+        color: #dc2626;
+    }
+
+    /* Applications */
+    .application-item {
+        padding: 16px;
+        background: var(--cs-slate-50);
+        border-radius: 12px;
+        margin-bottom: 12px;
+    }
+
+    .application-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .application-title {
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        margin-bottom: 4px;
+    }
+
+    .application-meta {
+        font-size: 0.85rem;
+        color: var(--cs-slate-500);
+    }
+
+    .application-status {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        margin-top: 8px;
+    }
+
+    .status-pending { background: #fef3c7; color: #92400e; }
+    .status-reviewing { background: #dbeafe; color: #1e40af; }
+    .status-shortlisted { background: #d1fae5; color: #065f46; }
+    .status-interviewed { background: #e0e7ff; color: #3730a3; }
+    .status-offered { background: #d1fae5; color: #065f46; }
+    .status-rejected { background: #fee2e2; color: #991b1b; }
+
+    /* Open Positions */
+    .position-item {
+        padding: 20px;
+        background: var(--cs-slate-50);
+        border-radius: 12px;
+        margin-bottom: 16px;
+        transition: all 0.3s ease;
+    }
+
+    .position-item:hover {
+        background: white;
+        box-shadow: var(--shadow-md);
+    }
+
+    .position-title {
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        font-size: 1.1rem;
+        margin-bottom: 4px;
+    }
+
+    .position-dept {
+        font-size: 0.85rem;
+        color: var(--cs-teal-600);
+        margin-bottom: 8px;
+    }
+
+    .position-meta {
+        font-size: 0.85rem;
+        color: var(--cs-slate-500);
+        margin-bottom: 12px;
+    }
+
+    .btn-apply {
+        padding: 10px 20px;
+        background: var(--cs-slate-900);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-apply:hover {
+        background: var(--cs-teal-600);
+    }
+
+    .btn-apply:disabled {
+        background: var(--cs-slate-300);
+        cursor: not-allowed;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: var(--cs-slate-500);
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        color: var(--cs-slate-300);
+        margin-bottom: 16px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+    <div class="container">
+        <div class="dashboard-header">
+            <h1>Welcome, {{ profile.first_name or 'Applicant' }}!</h1>
+            <div class="dashboard-nav">
+                <a href="{{ url_for('main.applicant_dashboard') }}" class="active"><i class="bi bi-house"></i> Dashboard</a>
+                <a href="{{ url_for('main.applicant_profile') }}"><i class="bi bi-person"></i> Profile</a>
+                <a href="{{ url_for('main.applicant_documents') }}"><i class="bi bi-folder"></i> Documents</a>
+                <a href="{{ url_for('main.applicant_logout') }}"><i class="bi bi-box-arrow-right"></i> Logout</a>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- Profile Status -->
+            <div class="dashboard-card">
+                <h3><i class="bi bi-person-check"></i> Profile Status</h3>
+
+                {% set doc_count = 0 %}
+                {% if profile.cv_url %}{% set doc_count = doc_count + 1 %}{% endif %}
+                {% if profile.nrc_document_url %}{% set doc_count = doc_count + 1 %}{% endif %}
+                {% if profile.grade12_results_url %}{% set doc_count = doc_count + 1 %}{% endif %}
+                {% if profile.qualification_url %}{% set doc_count = doc_count + 1 %}{% endif %}
+                {% if profile.cover_letter_url %}{% set doc_count = doc_count + 1 %}{% endif %}
+                {% set progress = (doc_count / 5 * 100) | int %}
+
+                <div class="profile-progress">
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" style="width: {{ progress }}%"></div>
+                    </div>
+                    <div class="progress-label">
+                        <span>Profile Completion</span>
+                        <span>{{ progress }}%</span>
+                    </div>
+                </div>
+
+                <ul class="doc-checklist">
+                    <li>
+                        <span class="doc-name"><i class="bi bi-file-earmark-text"></i> CV/Resume</span>
+                        <span class="doc-status {{ 'uploaded' if profile.cv_url else 'missing' }}">
+                            {{ 'Uploaded' if profile.cv_url else 'Missing' }}
+                        </span>
+                    </li>
+                    <li>
+                        <span class="doc-name"><i class="bi bi-card-text"></i> NRC Copy</span>
+                        <span class="doc-status {{ 'uploaded' if profile.nrc_document_url else 'missing' }}">
+                            {{ 'Uploaded' if profile.nrc_document_url else 'Missing' }}
+                        </span>
+                    </li>
+                    <li>
+                        <span class="doc-name"><i class="bi bi-award"></i> Grade 12 Results</span>
+                        <span class="doc-status {{ 'uploaded' if profile.grade12_results_url else 'missing' }}">
+                            {{ 'Uploaded' if profile.grade12_results_url else 'Missing' }}
+                        </span>
+                    </li>
+                    <li>
+                        <span class="doc-name"><i class="bi bi-mortarboard"></i> Qualifications</span>
+                        <span class="doc-status {{ 'uploaded' if profile.qualification_url else 'missing' }}">
+                            {{ 'Uploaded' if profile.qualification_url else 'Missing' }}
+                        </span>
+                    </li>
+                    <li>
+                        <span class="doc-name"><i class="bi bi-envelope-paper"></i> Cover Letter</span>
+                        <span class="doc-status {{ 'uploaded' if profile.cover_letter_url else 'missing' }}">
+                            {{ 'Uploaded' if profile.cover_letter_url else 'Missing' }}
+                        </span>
+                    </li>
+                </ul>
+
+                <a href="{{ url_for('main.applicant_documents') }}" class="btn-cs btn-primary-cs" style="width: 100%; margin-top: 20px; text-align: center;">
+                    <i class="bi bi-upload"></i> Upload Documents
+                </a>
+            </div>
+
+            <!-- My Applications -->
+            <div class="dashboard-card">
+                <h3><i class="bi bi-briefcase"></i> My Applications</h3>
+
+                {% if applications %}
+                    {% for app in applications %}
+                    <div class="application-item">
+                        <div class="application-title">{{ app.position.title if app.position else 'Unknown Position' }}</div>
+                        <div class="application-meta">
+                            Applied {{ app.created_at[:10] if app.created_at else 'recently' }}
+                        </div>
+                        <span class="application-status status-{{ app.status }}">{{ app.status }}</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <i class="bi bi-inbox"></i>
+                        <p>No applications yet</p>
+                        <small>Browse open positions below and apply</small>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Open Positions -->
+            <div class="dashboard-card" style="grid-column: 1 / -1;">
+                <h3><i class="bi bi-search"></i> Open Positions</h3>
+
+                {% if positions %}
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px;">
+                    {% for position in positions %}
+                        {% set already_applied = false %}
+                        {% for app in applications %}
+                            {% if app.position and app.position.id == position.id %}
+                                {% set already_applied = true %}
+                            {% endif %}
+                        {% endfor %}
+
+                        <div class="position-item">
+                            <div class="position-title">{{ position.title }}</div>
+                            <div class="position-dept">{{ position.department }}</div>
+                            <div class="position-meta">
+                                <i class="bi bi-geo-alt"></i> {{ position.location }} &bull;
+                                <i class="bi bi-clock"></i> {{ position.type }}
+                            </div>
+
+                            {% if already_applied %}
+                                <button class="btn-apply" disabled>Already Applied</button>
+                            {% elif not profile.cv_url %}
+                                <button class="btn-apply" disabled title="Upload CV first">Upload CV to Apply</button>
+                            {% else %}
+                                <form action="{{ url_for('main.apply_for_job', position_id=position.id) }}" method="POST" style="display: inline;">
+                                    <button type="submit" class="btn-apply">Apply Now</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <i class="bi bi-briefcase"></i>
+                        <p>No open positions at the moment</p>
+                        <small>Check back later for new opportunities</small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

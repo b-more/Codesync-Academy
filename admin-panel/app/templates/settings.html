@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}System Settings{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-3 mb-4">
+        <div class="card">
+            <div class="card-body">
+                <div class="nav flex-column nav-pills" id="settingsTabs">
+                    <a class="nav-link active" data-bs-toggle="pill" href="#general">
+                        <i class="bi bi-gear me-2"></i>General
+                    </a>
+                    <a class="nav-link" data-bs-toggle="pill" href="#email">
+                        <i class="bi bi-envelope me-2"></i>Email Settings
+                    </a>
+                    <a class="nav-link" data-bs-toggle="pill" href="#sms">
+                        <i class="bi bi-chat-dots me-2"></i>SMS Settings
+                    </a>
+                    <a class="nav-link" data-bs-toggle="pill" href="#payment">
+                        <i class="bi bi-credit-card me-2"></i>Payment Settings
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-9">
+        <div class="card">
+            <div class="card-body">
+                <div class="tab-content">
+                    <!-- General Settings -->
+                    <div class="tab-pane fade show active" id="general">
+                        <h5 class="mb-4"><i class="bi bi-gear text-primary me-2"></i>General Settings</h5>
+                        <form method="POST" action="{{ url_for('main.save_general_settings') }}">
+                            <div class="mb-3">
+                                <label class="form-label">Company Name</label>
+                                <input type="text" name="company_name" class="form-control"
+                                       value="{{ general_config.get('company_name', 'CodeSync Academy') }}">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Tagline</label>
+                                <input type="text" name="company_tagline" class="form-control"
+                                       value="{{ general_config.get('company_tagline', \"Transforming Zambia's Digital Future\") }}">
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg me-1"></i>Save Changes
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Email Settings -->
+                    <div class="tab-pane fade" id="email">
+                        <h5 class="mb-4"><i class="bi bi-envelope text-primary me-2"></i>Email Configuration (Gmail)</h5>
+
+                        <div class="alert alert-info mb-4">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>Gmail Setup Instructions:</strong>
+                            <ol class="mb-0 mt-2">
+                                <li>Go to your Google Account settings</li>
+                                <li>Enable 2-Step Verification if not already enabled</li>
+                                <li>Go to Security &rarr; App passwords</li>
+                                <li>Generate a new app password for "Mail"</li>
+                                <li>Use that 16-character password below (not your regular password)</li>
+                            </ol>
+                        </div>
+
+                        <form method="POST" action="{{ url_for('main.save_email_settings') }}">
+                            <div class="row">
+                                <div class="col-md-8 mb-3">
+                                    <label class="form-label">SMTP Host</label>
+                                    <input type="text" name="smtp_host" class="form-control"
+                                           value="{{ email_config.get('smtp_host', 'smtp.gmail.com') }}"
+                                           placeholder="smtp.gmail.com">
+                                    <small class="text-muted">For Gmail, use: smtp.gmail.com</small>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">SMTP Port</label>
+                                    <input type="number" name="smtp_port" class="form-control"
+                                           value="{{ email_config.get('smtp_port', '587') }}"
+                                           placeholder="587">
+                                    <small class="text-muted">Usually 587 for TLS</small>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Gmail Address</label>
+                                <input type="email" name="smtp_username" class="form-control"
+                                       value="{{ email_config.get('smtp_username', '') }}"
+                                       placeholder="your-email@gmail.com" required>
+                                <small class="text-muted">Your Gmail address (will also be used as the sender)</small>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">App Password</label>
+                                <div class="input-group">
+                                    <input type="password" name="smtp_password" id="smtp_password" class="form-control"
+                                           value="{{ email_config.get('smtp_password', '') }}"
+                                           placeholder="xxxx xxxx xxxx xxxx" required>
+                                    <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('smtp_password')">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                                <small class="text-muted">Your 16-character Gmail App Password (not your regular password)</small>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Sender Name</label>
+                                <input type="text" name="email_from_name" class="form-control"
+                                       value="{{ email_config.get('email_from_name', 'CodeSync Academy') }}"
+                                       placeholder="CodeSync Academy">
+                                <small class="text-muted">Name that appears in the "From" field</small>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-lg me-1"></i>Save Email Settings
+                                </button>
+                            </div>
+                        </form>
+
+                        <hr class="my-4">
+
+                        <h6 class="mb-3"><i class="bi bi-send me-2"></i>Test Email Configuration</h6>
+                        <form method="POST" action="{{ url_for('main.test_email') }}" class="d-flex gap-2">
+                            <input type="email" name="test_email" class="form-control" style="max-width: 300px;"
+                                   placeholder="recipient@example.com" required>
+                            <button type="submit" class="btn btn-outline-primary">
+                                <i class="bi bi-send me-1"></i>Send Test Email
+                            </button>
+                        </form>
+                        <small class="text-muted">Save settings first, then send a test email to verify configuration.</small>
+                    </div>
+
+                    <!-- SMS Settings -->
+                    <div class="tab-pane fade" id="sms">
+                        <h5 class="mb-4"><i class="bi bi-chat-dots text-primary me-2"></i>SMS Configuration</h5>
+                        <form method="POST" action="{{ url_for('main.save_sms_settings') }}">
+                            <div class="mb-3">
+                                <label class="form-label">API URL</label>
+                                <input type="url" name="sms_api_url" class="form-control"
+                                       value="{{ sms_config.get('sms_api_url', '') }}"
+                                       placeholder="https://api.smsprovider.com/send">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">API Key</label>
+                                <div class="input-group">
+                                    <input type="password" name="sms_api_key" id="sms_api_key" class="form-control"
+                                           value="{{ sms_config.get('sms_api_key', '') }}">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('sms_api_key')">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Sender ID</label>
+                                <input type="text" name="sms_sender_id" class="form-control"
+                                       value="{{ sms_config.get('sms_sender_id', '') }}"
+                                       placeholder="CODESYNC">
+                                <small class="text-muted">The name that appears as the sender</small>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg me-1"></i>Save SMS Settings
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Payment Settings -->
+                    <div class="tab-pane fade" id="payment">
+                        <h5 class="mb-4"><i class="bi bi-credit-card text-primary me-2"></i>Payment Configuration</h5>
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            Payment integration will be configured later. This section is for future CGrate mobile money integration.
+                        </div>
+                        <form>
+                            <div class="mb-3">
+                                <label class="form-label">CGrate API URL</label>
+                                <input type="url" class="form-control" disabled placeholder="Coming soon...">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">API Key</label>
+                                <input type="password" class="form-control" disabled placeholder="Coming soon...">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Callback URL</label>
+                                <input type="url" class="form-control" disabled placeholder="Coming soon...">
+                            </div>
+                            <button type="button" class="btn btn-secondary" disabled>
+                                <i class="bi bi-lock me-1"></i>Configuration Locked
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Handle hash navigation for tabs
+document.addEventListener('DOMContentLoaded', function() {
+    // Check if there's a hash in the URL
+    if (window.location.hash) {
+        const hash = window.location.hash;
+        const tab = document.querySelector(`a[href="${hash}"]`);
+        if (tab) {
+            // Deactivate current active tab
+            document.querySelectorAll('#settingsTabs .nav-link').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('show', 'active'));
+
+            // Activate the target tab
+            tab.classList.add('active');
+            document.querySelector(hash).classList.add('show', 'active');
+        }
+    }
+});
+
+function togglePassword(fieldId) {
+    const field = document.getElementById(fieldId);
+    const icon = field.nextElementSibling.querySelector('i');
+    if (field.type === 'password') {
+        field.type = 'text';
+        icon.classList.remove('bi-eye');
+        icon.classList.add('bi-eye-slash');
+    } else {
+        field.type = 'password';
+        icon.classList.remove('bi-eye-slash');
+        icon.classList.add('bi-eye');
+    }
+}
+</script>
+{% endblock %}

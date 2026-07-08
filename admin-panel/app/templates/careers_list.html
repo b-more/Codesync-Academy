@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Career Positions - CodeSync Academy{% endblock %}
+{% block page_title %}Manage Career Positions{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Job Positions</h4>
+        <p class="text-muted mb-0">Manage job openings displayed on the careers page</p>
+    </div>
+    <a href="{{ url_for('main.create_position') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-2"></i>Add Position
+    </a>
+</div>
+
+{% if positions %}
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Position</th>
+                    <th>Department</th>
+                    <th>Type</th>
+                    <th>Location</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for position in positions %}
+                <tr class="{% if not position.is_active %}table-secondary{% endif %}">
+                    <td>
+                        <div class="fw-semibold">{{ position.title }}</div>
+                        {% if position.experience %}
+                        <small class="text-muted">{{ position.experience }}</small>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge bg-primary">{{ position.department }}</span></td>
+                    <td>{{ position.type }}</td>
+                    <td><i class="bi bi-geo-alt text-muted me-1"></i>{{ position.location }}</td>
+                    <td>
+                        {% if position.is_active %}
+                        <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Active</span>
+                        {% else %}
+                        <span class="badge bg-secondary"><i class="bi bi-x-circle me-1"></i>Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('main.edit_position', position_id=position.id) }}" class="btn btn-sm btn-outline-primary me-1">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <form action="{{ url_for('main.delete_position', position_id=position.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this position?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-briefcase text-muted" style="font-size: 4rem;"></i>
+        <h5 class="mt-3">No Job Positions Yet</h5>
+        <p class="text-muted">Add job positions to advertise on your careers page</p>
+        <a href="{{ url_for('main.create_position') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-2"></i>Add First Position
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

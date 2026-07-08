@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Application Details{% endblock %}
+{% block page_title %}Application Details{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Applicant Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Name:</strong><br>{{ application.applicant_name }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Email:</strong><br>{{ application.applicant_email }}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Phone:</strong><br>{{ application.applicant_phone or 'N/A' }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Applied:</strong><br>{{ application.created_at[:10] }}
+                    </div>
+                </div>
+
+                {% if application.applicant_data %}
+                <hr>
+                <h6>Additional Information</h6>
+                {% for key, value in application.applicant_data.items() %}
+                <div class="row mb-2">
+                    <div class="col-md-4"><strong>{{ key|replace('_', ' ')|title }}:</strong></div>
+                    <div class="col-md-8">{{ value or 'N/A' }}</div>
+                </div>
+                {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Status:
+                    <span class="badge bg-{% if application.status == 'pending' %}warning{% elif application.status == 'approved' %}success{% else %}danger{% endif %}">
+                        {{ application.status|capitalize }}
+                    </span>
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if application.status == 'pending' %}
+                <form action="{{ url_for('main.approve_application', app_id=application.id) }}" method="POST" class="mb-3">
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-check-circle me-2"></i>Approve Application
+                    </button>
+                </form>
+                <form action="{{ url_for('main.reject_application', app_id=application.id) }}" method="POST">
+                    <div class="mb-2">
+                        <textarea name="reason" class="form-control" placeholder="Rejection reason..." rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100">
+                        <i class="bi bi-x-circle me-2"></i>Reject Application
+                    </button>
+                </form>
+                {% elif application.status == 'rejected' %}
+                <p><strong>Rejection Reason:</strong></p>
+                <p class="text-muted">{{ application.rejection_reason or 'No reason provided' }}</p>
+                {% else %}
+                <p class="text-success"><i class="bi bi-check-circle me-2"></i>This application has been approved.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="mt-3">
+            <a href="{{ url_for('main.applications') }}" class="btn btn-outline-secondary w-100">
+                <i class="bi bi-arrow-left me-2"></i>Back to Applications
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

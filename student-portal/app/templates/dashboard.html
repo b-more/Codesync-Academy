@@ -1,0 +1,1209 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Student Portal{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome Banner -->
+<div class="welcome-banner">
+    <div class="welcome-content">
+        <div class="welcome-text">
+            <h2>Welcome back, {{ session.get('user', {}).get('first_name', 'Student') }}!</h2>
+            <p>Continue your learning journey with CodeSync Academy. You're making great progress!</p>
+        </div>
+        <div class="welcome-illustration">
+            <svg width="120" height="120" viewBox="0 0 120 120" fill="none">
+                <circle cx="60" cy="60" r="50" fill="rgba(255,255,255,0.1)"/>
+                <path d="M45 40L35 60L45 80" stroke="rgba(255,255,255,0.8)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M75 40L85 60L75 80" stroke="rgba(255,255,255,0.8)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="60" cy="60" r="12" stroke="var(--accent)" stroke-width="3" fill="none"/>
+            </svg>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon" style="background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);">
+            <i class="bi bi-star-fill"></i>
+        </div>
+        <div class="stat-info">
+            <span class="stat-value">{{ gamification.total_xp or 0 }}</span>
+            <span class="stat-label">Total XP</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%);">
+            <i class="bi bi-trophy-fill"></i>
+        </div>
+        <div class="stat-info">
+            <span class="stat-value">{{ gamification.level or 1 }}</span>
+            <span class="stat-label">Level</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background: linear-gradient(135deg, #ef4444 0%, #f87171 100%);">
+            <i class="bi bi-fire"></i>
+        </div>
+        <div class="stat-info">
+            <span class="stat-value">{{ gamification.current_streak or 0 }}</span>
+            <span class="stat-label">Day Streak</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">
+            <i class="bi bi-book"></i>
+        </div>
+        <div class="stat-info">
+            <span class="stat-value">{{ enrollments|length }}</span>
+            <span class="stat-label">Courses</span>
+        </div>
+    </div>
+</div>
+
+<!-- Daily Challenge & Schedule Row -->
+<div class="challenge-schedule-row">
+    <!-- Daily Challenge Widget -->
+    {% if daily_challenge %}
+    <div class="daily-challenge-card">
+        <div class="challenge-header">
+            <div class="challenge-icon">
+                <i class="bi bi-lightning-charge-fill"></i>
+            </div>
+            <div class="challenge-title">
+                <h4>Daily Challenge</h4>
+                <span class="challenge-date">{{ daily_challenge.date }}</span>
+            </div>
+            {% if daily_challenge.completed %}
+            <span class="challenge-badge completed"><i class="bi bi-check-circle-fill"></i> Completed</span>
+            {% endif %}
+        </div>
+        <div class="challenge-body">
+            <h5>{{ daily_challenge.title }}</h5>
+            <p>{{ daily_challenge.description }}</p>
+            <div class="challenge-progress">
+                <div class="progress-bar-container">
+                    <div class="progress-bar-fill" style="width: {{ (daily_challenge.progress / daily_challenge.target_value * 100)|int }}%"></div>
+                </div>
+                <span class="progress-text">{{ daily_challenge.progress }}/{{ daily_challenge.target_value }}</span>
+            </div>
+            <div class="challenge-reward">
+                <i class="bi bi-star-fill"></i> {{ daily_challenge.xp_reward }} XP Reward
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Today's Schedule Widget -->
+    <div class="today-schedule-card">
+        <div class="schedule-header">
+            <div class="schedule-icon">
+                <i class="bi bi-calendar-event-fill"></i>
+            </div>
+            <div class="schedule-title">
+                <h4>Today's Classes</h4>
+                <span class="schedule-day">{{ today_schedule.day or 'Today' }}</span>
+            </div>
+            <a href="{{ url_for('main.schedule') }}" class="view-all-link">View All</a>
+        </div>
+        <div class="schedule-body">
+            {% if today_schedule.schedules %}
+                {% for item in today_schedule.schedules[:3] %}
+                <div class="schedule-item">
+                    <div class="schedule-time">
+                        <span class="time">{{ item.start_time }}</span>
+                        <span class="duration">{{ item.end_time }}</span>
+                    </div>
+                    <div class="schedule-info">
+                        <h6>{{ item.course_title }}</h6>
+                        <span class="location">
+                            {% if item.is_online %}
+                            <i class="bi bi-camera-video"></i> Online
+                            {% else %}
+                            <i class="bi bi-geo-alt"></i> {{ item.room_location or 'TBA' }}
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="no-classes">
+                    <i class="bi bi-calendar-check"></i>
+                    <p>No classes scheduled for today</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions Row -->
+<div class="quick-actions-row">
+    <a href="{{ url_for('main.my_courses') }}" class="quick-action-card">
+        <div class="quick-action-icon">
+            <i class="bi bi-collection"></i>
+        </div>
+        <span>My Courses</span>
+    </a>
+    <a href="{{ url_for('main.profile') }}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%);">
+            <i class="bi bi-person-circle"></i>
+        </div>
+        <span>My Profile</span>
+    </a>
+    <a href="https://codesyncacademy.com/courses" class="quick-action-card">
+        <div class="quick-action-icon" style="background: linear-gradient(135deg, var(--accent) 0%, #f59e0b 100%);">
+            <i class="bi bi-search"></i>
+        </div>
+        <span>Browse Courses</span>
+    </a>
+    <a href="{{ url_for('main.certificates') }}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: linear-gradient(135deg, var(--success) 0%, #10b981 100%);">
+            <i class="bi bi-award"></i>
+        </div>
+        <span>Certificates</span>
+    </a>
+</div>
+
+<!-- Academic Progress Section (CA Scores & Attendance) -->
+<div class="academic-progress-row">
+    <!-- CA Scores Card -->
+    {% if ca_scores %}
+    <div class="section-card ca-scores-card">
+        <div class="section-header">
+            <h3><i class="bi bi-bar-chart-fill"></i> CA Scores</h3>
+        </div>
+        <div class="section-body">
+            {% for ca in ca_scores %}
+            <div class="ca-score-item">
+                <div class="ca-course-info">
+                    <h5>{{ ca.course_title }}</h5>
+                    <div class="ca-breakdown">
+                        <span class="ca-component">
+                            <i class="bi bi-journal-check"></i> Quiz: {{ ca.quiz_weighted_score|round(1) }}%
+                        </span>
+                        <span class="ca-component">
+                            <i class="bi bi-pencil-square"></i> Practical: {{ ca.practical_weighted_score|round(1) }}%
+                        </span>
+                        {% if ca.final_exam_score %}
+                        <span class="ca-component">
+                            <i class="bi bi-file-earmark-text"></i> Final: {{ ca.final_exam_weighted_score|round(1) }}%
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="ca-score-display">
+                    <div class="ca-total {% if ca.passed %}passed{% elif ca.final_grade %}failed{% endif %}">
+                        {% if ca.final_grade %}
+                            <span class="grade-value">{{ ca.final_grade|round(1) }}%</span>
+                            <span class="grade-letter">{{ ca.grade_letter }}</span>
+                        {% else %}
+                            <span class="grade-value">{{ ca.ca_score|round(1) }}%</span>
+                            <span class="grade-letter">CA</span>
+                        {% endif %}
+                    </div>
+                    {% if ca.passed == true %}
+                    <span class="pass-badge"><i class="bi bi-check-circle-fill"></i> Passed</span>
+                    {% elif ca.passed == false %}
+                    <span class="fail-badge"><i class="bi bi-x-circle-fill"></i> Not Passed</span>
+                    {% else %}
+                    <span class="pending-badge"><i class="bi bi-hourglass-split"></i> In Progress</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Attendance Card -->
+    {% if show_attendance and attendance_summary.total > 0 %}
+    <div class="section-card attendance-card">
+        <div class="section-header">
+            <h3><i class="bi bi-calendar-check"></i> Attendance</h3>
+        </div>
+        <div class="section-body">
+            <div class="attendance-overview">
+                <div class="attendance-circle {% if attendance_summary.percentage >= 75 %}good{% elif attendance_summary.percentage >= 50 %}warning{% else %}poor{% endif %}">
+                    <span class="attendance-value">{{ attendance_summary.percentage }}%</span>
+                    <span class="attendance-label">Overall</span>
+                </div>
+                <div class="attendance-stats">
+                    <div class="attendance-stat present">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span class="stat-count">{{ attendance_summary.present }}</span>
+                        <span class="stat-label">Present</span>
+                    </div>
+                    <div class="attendance-stat late">
+                        <i class="bi bi-clock-fill"></i>
+                        <span class="stat-count">{{ attendance_summary.late }}</span>
+                        <span class="stat-label">Late</span>
+                    </div>
+                    <div class="attendance-stat absent">
+                        <i class="bi bi-x-circle-fill"></i>
+                        <span class="stat-count">{{ attendance_summary.absent }}</span>
+                        <span class="stat-label">Absent</span>
+                    </div>
+                </div>
+            </div>
+            <div class="attendance-bar">
+                <div class="bar-present" style="width: {{ (attendance_summary.present / attendance_summary.total * 100) if attendance_summary.total > 0 else 0 }}%"></div>
+                <div class="bar-late" style="width: {{ (attendance_summary.late / attendance_summary.total * 100) if attendance_summary.total > 0 else 0 }}%"></div>
+                <div class="bar-absent" style="width: {{ (attendance_summary.absent / attendance_summary.total * 100) if attendance_summary.total > 0 else 0 }}%"></div>
+            </div>
+            <p class="attendance-note">Total Sessions: {{ attendance_summary.total }}</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- My Courses Section -->
+<div class="section-card courses-section">
+    <div class="section-header">
+        <h3><i class="bi bi-mortarboard"></i> My Courses</h3>
+        <a href="{{ url_for('main.my_courses') }}" class="btn-cs btn-outline-cs">
+            View All <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+    <div class="section-body">
+        {% if enrollments %}
+            <div class="course-list">
+                {% for enrollment in enrollments[:4] %}
+                <div class="course-item">
+                    <div class="course-thumb">
+                        {% if enrollment.course and enrollment.course.thumbnail %}
+                        <img src="{{ enrollment.course.thumbnail }}" alt="{{ enrollment.course.title }}">
+                        {% else %}
+                        <div class="course-thumb-placeholder">
+                            <i class="bi bi-code-square"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="course-info">
+                        <h4>{{ enrollment.course.title if enrollment.course else 'Course' }}</h4>
+                        <div class="course-meta">
+                            <span class="course-status status-{{ enrollment.status }}">
+                                {% if enrollment.status == 'active' %}
+                                <i class="bi bi-play-circle"></i> In Progress
+                                {% elif enrollment.status == 'completed' %}
+                                <i class="bi bi-check-circle"></i> Completed
+                                {% else %}
+                                <i class="bi bi-clock"></i> {{ enrollment.status|title }}
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="course-progress">
+                            <div class="progress-track">
+                                <div class="progress-fill" style="width: {{ enrollment.progress_percentage }}%"></div>
+                            </div>
+                            <span class="progress-text">{{ enrollment.progress_percentage }}%</span>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('main.course_view', enrollment_id=enrollment.id) }}" class="btn-cs btn-primary-cs btn-sm">
+                        {% if enrollment.status == 'completed' %}
+                        <i class="bi bi-eye"></i> Review
+                        {% else %}
+                        <i class="bi bi-play"></i> Continue
+                        {% endif %}
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">
+                    <i class="bi bi-journal-code"></i>
+                </div>
+                <h4>No Courses Yet</h4>
+                <p>Start your learning journey by enrolling in a course</p>
+                <a href="https://codesyncacademy.com/courses" class="btn-cs btn-primary-cs">
+                    <i class="bi bi-search"></i> Browse Courses
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Notifications Section -->
+<div class="section-card notifications-section">
+    <div class="section-header">
+        <h3><i class="bi bi-bell"></i> Recent Notifications</h3>
+        <a href="{{ url_for('main.notifications') }}" class="btn-cs btn-outline-cs">
+            View All <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+    <div class="section-body">
+        {% if notifications %}
+            <div class="notification-grid">
+                {% for notification in notifications[:4] %}
+                <div class="notification-card {% if not notification.read %}unread{% endif %}">
+                    <div class="notification-card-icon">
+                        <i class="bi bi-info-circle"></i>
+                    </div>
+                    <div class="notification-card-content">
+                        <p class="notification-card-title">{{ notification.title }}</p>
+                        <p class="notification-card-text">{{ notification.message[:80] }}{% if notification.message|length > 80 %}...{% endif %}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state small">
+                <i class="bi bi-bell-slash"></i>
+                <p>No new notifications</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+/* Welcome Banner */
+.welcome-banner {
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(13, 148, 136, 0.25);
+}
+.welcome-banner::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+}
+.welcome-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    z-index: 1;
+}
+.welcome-text h2 {
+    color: #fff;
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+}
+.welcome-text p {
+    color: rgba(255,255,255,0.9);
+    margin: 0;
+    font-size: 0.875rem;
+}
+.welcome-illustration {
+    opacity: 0.9;
+}
+
+/* Stats Grid */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.875rem;
+    margin-bottom: 1.25rem;
+}
+.stats-grid .stat-card {
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 0.875rem 1rem;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: all 0.2s ease;
+}
+.stats-grid .stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    border-color: #14b8a6;
+}
+.stats-grid .stat-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.stats-grid .stat-icon i {
+    font-size: 1.1rem;
+    color: #ffffff;
+}
+.stats-grid .stat-info {
+    display: flex;
+    flex-direction: column;
+}
+.stats-grid .stat-value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+}
+.stats-grid .stat-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #475569;
+}
+@media (max-width: 1200px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 576px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+    .stats-grid .stat-card { padding: 0.75rem; }
+    .stats-grid .stat-icon { width: 36px; height: 36px; }
+    .stats-grid .stat-value { font-size: 1.25rem; }
+}
+
+/* Challenge & Schedule Row */
+.challenge-schedule-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+@media (max-width: 992px) {
+    .challenge-schedule-row { grid-template-columns: 1fr; }
+}
+
+/* Daily Challenge Card */
+.daily-challenge-card {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+    border-radius: 12px;
+    padding: 1.25rem;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+}
+.daily-challenge-card::before {
+    content: '';
+    position: absolute;
+    top: -30%;
+    right: -10%;
+    width: 150px;
+    height: 150px;
+    background: radial-gradient(circle, rgba(139, 92, 246, 0.3) 0%, transparent 70%);
+    border-radius: 50%;
+}
+.challenge-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    position: relative;
+}
+.challenge-icon {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.challenge-icon i {
+    font-size: 1.25rem;
+    color: #fff;
+}
+.challenge-title h4 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin: 0;
+    color: #fff;
+}
+.challenge-title .challenge-date {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.7);
+}
+.challenge-badge {
+    margin-left: auto;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+}
+.challenge-badge.completed {
+    background: rgba(16, 185, 129, 0.2);
+    color: #34d399;
+}
+.challenge-body {
+    position: relative;
+}
+.challenge-body h5 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0 0 0.25rem 0;
+}
+.challenge-body p {
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.8);
+    margin: 0 0 0.75rem 0;
+}
+.challenge-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+.progress-bar-container {
+    flex: 1;
+    height: 8px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 4px;
+    overflow: hidden;
+}
+.progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);
+    border-radius: 4px;
+    transition: width 0.5s;
+}
+.challenge-progress .progress-text {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgba(255,255,255,0.9);
+}
+.challenge-reward {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #fbbf24;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+/* Today's Schedule Card */
+.today-schedule-card {
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+}
+.schedule-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+}
+.schedule-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.schedule-icon i {
+    font-size: 1rem;
+    color: #fff;
+}
+.schedule-title h4 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin: 0;
+    color: #1e293b;
+}
+.schedule-title .schedule-day {
+    font-size: 0.7rem;
+    color: #64748b;
+}
+.view-all-link {
+    margin-left: auto;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #0d9488;
+    text-decoration: none;
+}
+.view-all-link:hover {
+    text-decoration: underline;
+}
+.schedule-body {
+    padding: 0.75rem 1rem;
+}
+.schedule-item {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+.schedule-item:last-child {
+    border-bottom: none;
+}
+.schedule-time {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 50px;
+}
+.schedule-time .time {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #0d9488;
+}
+.schedule-time .duration {
+    font-size: 0.65rem;
+    color: #94a3b8;
+}
+.schedule-info h6 {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0 0 0.15rem 0;
+}
+.schedule-info .location {
+    font-size: 0.7rem;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+.no-classes {
+    text-align: center;
+    padding: 1.5rem 0;
+    color: #94a3b8;
+}
+.no-classes i {
+    font-size: 2rem;
+    display: block;
+    margin-bottom: 0.5rem;
+}
+.no-classes p {
+    font-size: 0.8rem;
+    margin: 0;
+}
+
+/* Quick Actions Row */
+.quick-actions-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+.quick-action-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: #ffffff;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    text-decoration: none;
+    transition: all 0.2s;
+}
+.quick-action-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    border-color: #14b8a6;
+}
+.quick-action-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.quick-action-icon i {
+    font-size: 1rem;
+    color: #fff;
+}
+.quick-action-card span {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #1e293b;
+}
+@media (max-width: 992px) {
+    .quick-actions-row { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 576px) {
+    .quick-actions-row { grid-template-columns: repeat(2, 1fr); }
+    .quick-action-card { flex-direction: column; text-align: center; padding: 0.75rem; }
+}
+
+/* Courses Section */
+.courses-section {
+    margin-bottom: 2rem;
+}
+
+/* Notifications Section */
+.notifications-section {
+    margin-bottom: 1.25rem;
+}
+.notification-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.625rem;
+}
+.notification-card {
+    display: flex;
+    gap: 0.625rem;
+    padding: 0.75rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s;
+}
+.notification-card:hover {
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    border-color: #cbd5e1;
+}
+.notification-card.unread {
+    background: #f0fdfa;
+    border-left: 3px solid #0d9488;
+    border-color: #99f6e4;
+}
+.notification-card-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: #ccfbf1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.notification-card-icon i {
+    color: #0d9488;
+    font-size: 0.875rem;
+}
+.notification-card-content {
+    flex: 1;
+    min-width: 0;
+}
+.notification-card-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0 0 0.2rem 0;
+}
+.notification-card-text {
+    font-size: 0.75rem;
+    color: #475569;
+    margin: 0;
+    line-height: 1.4;
+}
+@media (max-width: 768px) {
+    .notification-grid { grid-template-columns: 1fr; }
+}
+
+/* Section Card */
+.section-card {
+    background: #ffffff;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+.section-header h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.section-header h3 i {
+    color: #0d9488;
+    font-size: 1rem;
+}
+.section-body {
+    padding: 1rem;
+}
+
+/* Course List */
+.course-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+}
+.course-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s;
+}
+.course-item:hover {
+    transform: translateX(2px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    border-color: #14b8a6;
+    background: #ffffff;
+}
+.course-thumb {
+    width: 50px;
+    height: 50px;
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+.course-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.course-thumb-placeholder {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 1.1rem;
+}
+.course-info {
+    flex: 1;
+    min-width: 0;
+}
+.course-info h4 {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0 0 0.3rem 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.course-meta {
+    margin-bottom: 0.3rem;
+}
+.course-status {
+    font-size: 0.7rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+}
+.course-status.status-active {
+    color: #0d9488;
+    background: #ccfbf1;
+}
+.course-status.status-completed {
+    color: #059669;
+    background: #d1fae5;
+}
+.course-status.status-pending {
+    color: #d97706;
+    background: #fef3c7;
+}
+
+.course-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.progress-track {
+    flex: 1;
+    height: 5px;
+    background: #e2e8f0;
+    border-radius: 3px;
+    overflow: hidden;
+}
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0d9488 0%, #f59e0b 100%);
+    border-radius: 3px;
+    transition: width 0.5s ease;
+}
+.progress-text {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #334155;
+    min-width: 30px;
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 2rem 1rem;
+}
+.empty-state.small {
+    padding: 1.25rem 0.75rem;
+}
+.empty-state.small i {
+    font-size: 1.75rem;
+    color: #94a3b8;
+    margin-bottom: 0.5rem;
+    display: block;
+}
+.empty-state.small p {
+    color: #64748b;
+    margin: 0;
+    font-weight: 500;
+    font-size: 0.8rem;
+}
+.empty-icon {
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(135deg, #ccfbf1 0%, #f0fdfa 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1rem;
+    border: 2px solid #99f6e4;
+}
+.empty-icon i {
+    font-size: 1.5rem;
+    color: #0d9488;
+}
+.empty-state h4 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 0.35rem;
+}
+.empty-state p {
+    color: #475569;
+    margin-bottom: 1rem;
+    font-size: 0.85rem;
+}
+
+/* Button sm variant */
+.btn-sm {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.75rem;
+}
+
+/* Courses Section spacing */
+.courses-section {
+    margin-bottom: 1.25rem;
+}
+
+/* Academic Progress Row */
+.academic-progress-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+@media (max-width: 992px) {
+    .academic-progress-row { grid-template-columns: 1fr; }
+}
+
+/* CA Scores Card */
+.ca-scores-card .section-body {
+    padding: 0.75rem 1rem;
+}
+.ca-score-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+}
+.ca-score-item:last-child {
+    margin-bottom: 0;
+}
+.ca-course-info h5 {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0 0 0.35rem 0;
+}
+.ca-breakdown {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.ca-component {
+    font-size: 0.7rem;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+.ca-component i {
+    font-size: 0.7rem;
+    color: #0d9488;
+}
+.ca-score-display {
+    text-align: center;
+}
+.ca-total {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    background: #f1f5f9;
+    min-width: 60px;
+}
+.ca-total.passed {
+    background: #d1fae5;
+}
+.ca-total.failed {
+    background: #fee2e2;
+}
+.grade-value {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1e293b;
+}
+.ca-total.passed .grade-value { color: #059669; }
+.ca-total.failed .grade-value { color: #dc2626; }
+.grade-letter {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #64748b;
+}
+.pass-badge, .fail-badge, .pending-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-size: 0.65rem;
+    font-weight: 600;
+    margin-top: 0.35rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+}
+.pass-badge {
+    background: #d1fae5;
+    color: #059669;
+}
+.fail-badge {
+    background: #fee2e2;
+    color: #dc2626;
+}
+.pending-badge {
+    background: #fef3c7;
+    color: #d97706;
+}
+
+/* Attendance Card */
+.attendance-card .section-body {
+    padding: 1rem;
+}
+.attendance-overview {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+}
+.attendance-circle {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 4px solid;
+}
+.attendance-circle.good {
+    background: #d1fae5;
+    border-color: #10b981;
+}
+.attendance-circle.warning {
+    background: #fef3c7;
+    border-color: #f59e0b;
+}
+.attendance-circle.poor {
+    background: #fee2e2;
+    border-color: #ef4444;
+}
+.attendance-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1;
+}
+.attendance-circle.good .attendance-value { color: #059669; }
+.attendance-circle.warning .attendance-value { color: #d97706; }
+.attendance-circle.poor .attendance-value { color: #dc2626; }
+.attendance-label {
+    font-size: 0.65rem;
+    color: #64748b;
+}
+.attendance-stats {
+    display: flex;
+    gap: 1rem;
+    flex: 1;
+}
+.attendance-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+.attendance-stat i {
+    font-size: 1.25rem;
+    margin-bottom: 0.25rem;
+}
+.attendance-stat.present i { color: #10b981; }
+.attendance-stat.late i { color: #f59e0b; }
+.attendance-stat.absent i { color: #ef4444; }
+.stat-count {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #1e293b;
+}
+.attendance-stat .stat-label {
+    font-size: 0.7rem;
+    color: #64748b;
+}
+.attendance-bar {
+    display: flex;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #e2e8f0;
+    margin-bottom: 0.5rem;
+}
+.bar-present {
+    background: #10b981;
+}
+.bar-late {
+    background: #f59e0b;
+}
+.bar-absent {
+    background: #ef4444;
+}
+.attendance-note {
+    font-size: 0.7rem;
+    color: #94a3b8;
+    margin: 0;
+    text-align: center;
+}
+
+@media (max-width: 768px) {
+    .welcome-illustration { display: none; }
+    .welcome-text h2 { font-size: 1.5rem; }
+    .course-item { flex-wrap: wrap; }
+    .course-item .btn-cs { width: 100%; justify-content: center; }
+    .ca-score-item { flex-direction: column; gap: 0.75rem; text-align: center; }
+    .attendance-overview { flex-direction: column; }
+    .attendance-stats { justify-content: center; }
+}
+</style>
+{% endblock %}

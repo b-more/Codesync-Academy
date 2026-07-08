@@ -1,0 +1,721 @@
+{% extends "base.html" %}
+
+{% block title %}Contact Us - CodeSync Academy{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ═══════════════════════════════════════════════════════════════
+       CONTACT PAGE
+    ═══════════════════════════════════════════════════════════════ */
+
+    .contact-hero {
+        position: relative;
+        padding: 160px 0 100px;
+        background: var(--gradient-hero);
+        overflow: hidden;
+    }
+
+    .contact-hero::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+            radial-gradient(circle at 30% 70%, rgba(20, 184, 166, 0.15) 0%, transparent 50%),
+            radial-gradient(circle at 70% 30%, rgba(245, 158, 11, 0.1) 0%, transparent 40%);
+    }
+
+    .contact-hero-content {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        max-width: 700px;
+        margin: 0 auto;
+    }
+
+    .contact-hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(20, 184, 166, 0.15);
+        border: 1px solid rgba(20, 184, 166, 0.3);
+        padding: 10px 24px;
+        border-radius: 50px;
+        color: var(--cs-teal-300);
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 24px;
+    }
+
+    .contact-hero h1 {
+        font-size: clamp(2.5rem, 5vw, 3.5rem);
+        font-weight: 800;
+        color: white;
+        margin-bottom: 20px;
+        line-height: 1.2;
+    }
+
+    .contact-hero p {
+        font-size: 1.2rem;
+        color: var(--cs-slate-300);
+        line-height: 1.7;
+    }
+
+    /* Quick Contact Cards */
+    .quick-contact {
+        margin-top: -60px;
+        position: relative;
+        z-index: 10;
+        padding-bottom: 60px;
+    }
+
+    .quick-contact-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 24px;
+    }
+
+    @media (max-width: 991px) {
+        .quick-contact-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 575px) {
+        .quick-contact-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .quick-contact-card {
+        background: white;
+        border-radius: 20px;
+        padding: 32px 24px;
+        text-align: center;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        border: 1px solid var(--cs-slate-100);
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: block;
+    }
+
+    .quick-contact-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+        border-color: var(--cs-teal-300);
+    }
+
+    .quick-contact-icon {
+        width: 64px;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--gradient-teal);
+        border-radius: 16px;
+        margin: 0 auto 20px;
+        font-size: 1.75rem;
+        color: white;
+    }
+
+    .quick-contact-icon.whatsapp {
+        background: linear-gradient(135deg, #25D366, #128C7E);
+    }
+
+    .quick-contact-icon.phone {
+        background: var(--gradient-gold);
+    }
+
+    .quick-contact-icon.email {
+        background: linear-gradient(135deg, #7c3aed, #a78bfa);
+    }
+
+    .quick-contact-icon.location {
+        background: linear-gradient(135deg, #dc2626, #f87171);
+    }
+
+    .quick-contact-card h3 {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        margin-bottom: 8px;
+    }
+
+    .quick-contact-card p {
+        font-size: 0.95rem;
+        color: var(--cs-slate-500);
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    .quick-contact-card .highlight {
+        color: var(--cs-teal-600);
+        font-weight: 600;
+    }
+
+    /* Main Contact Section */
+    .contact-section {
+        padding: 60px 0 100px;
+        background: var(--cs-slate-50);
+    }
+
+    .contact-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 48px;
+    }
+
+    @media (max-width: 991px) {
+        .contact-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* Contact Form */
+    .contact-form-card {
+        background: white;
+        border-radius: 24px;
+        padding: 40px;
+        box-shadow: var(--shadow-lg);
+        border: 1px solid var(--cs-slate-100);
+    }
+
+    .contact-form-card h2 {
+        font-size: 1.75rem;
+        font-weight: 800;
+        color: var(--cs-slate-900);
+        margin-bottom: 8px;
+    }
+
+    .contact-form-card > p {
+        color: var(--cs-slate-500);
+        margin-bottom: 32px;
+    }
+
+    .form-group {
+        margin-bottom: 24px;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--cs-slate-700);
+        margin-bottom: 8px;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 14px 18px;
+        font-family: var(--font-display);
+        font-size: 1rem;
+        color: var(--cs-slate-800);
+        background: var(--cs-slate-50);
+        border: 2px solid var(--cs-slate-200);
+        border-radius: 12px;
+        transition: all 0.3s ease;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--cs-teal-500);
+        background: white;
+        box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.1);
+    }
+
+    .form-control::placeholder {
+        color: var(--cs-slate-400);
+    }
+
+    .form-select {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 16px center;
+        padding-right: 48px;
+    }
+
+    textarea.form-control {
+        resize: vertical;
+        min-height: 140px;
+    }
+
+    .submit-btn {
+        width: 100%;
+        padding: 16px 32px;
+        background: var(--gradient-teal);
+        color: white;
+        font-family: var(--font-display);
+        font-size: 1rem;
+        font-weight: 600;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .submit-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(20, 184, 166, 0.3);
+    }
+
+    /* WhatsApp CTA */
+    .whatsapp-cta {
+        margin-top: 32px;
+        padding-top: 32px;
+        border-top: 1px solid var(--cs-slate-100);
+        text-align: center;
+    }
+
+    .whatsapp-cta p {
+        color: var(--cs-slate-500);
+        margin-bottom: 16px;
+    }
+
+    .whatsapp-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 32px;
+        background: linear-gradient(135deg, #25D366, #128C7E);
+        color: white;
+        font-weight: 600;
+        font-size: 1rem;
+        border-radius: 12px;
+        text-decoration: none;
+        transition: all 0.3s ease;
+    }
+
+    .whatsapp-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(37, 211, 102, 0.3);
+        color: white;
+    }
+
+    .whatsapp-btn i {
+        font-size: 1.5rem;
+    }
+
+    /* Info & Map Side */
+    .contact-info-side {
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+    }
+
+    /* Office Hours */
+    .office-hours-card {
+        background: white;
+        border-radius: 24px;
+        padding: 32px;
+        box-shadow: var(--shadow-md);
+        border: 1px solid var(--cs-slate-100);
+    }
+
+    .office-hours-card h3 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .office-hours-card h3 i {
+        color: var(--cs-teal-500);
+    }
+
+    .hours-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .hours-list li {
+        display: flex;
+        justify-content: space-between;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--cs-slate-100);
+        color: var(--cs-slate-600);
+    }
+
+    .hours-list li:last-child {
+        border-bottom: none;
+    }
+
+    .hours-list li strong {
+        color: var(--cs-slate-800);
+    }
+
+    .hours-list li .closed {
+        color: var(--cs-error);
+    }
+
+    /* Map Card */
+    .map-card {
+        background: white;
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: var(--shadow-lg);
+        border: 1px solid var(--cs-slate-100);
+        flex: 1;
+    }
+
+    .map-header {
+        padding: 24px;
+        border-bottom: 1px solid var(--cs-slate-100);
+    }
+
+    .map-header h3 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .map-header h3 i {
+        color: var(--cs-teal-500);
+    }
+
+    .map-header p {
+        color: var(--cs-slate-500);
+        margin: 0;
+        font-size: 0.95rem;
+    }
+
+    .map-container {
+        height: 300px;
+        background: var(--cs-slate-100);
+    }
+
+    .map-container iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+    }
+
+    .map-actions {
+        padding: 20px 24px;
+        display: flex;
+        gap: 12px;
+    }
+
+    .map-action-btn {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px 16px;
+        background: var(--cs-slate-100);
+        color: var(--cs-slate-700);
+        font-weight: 600;
+        font-size: 0.9rem;
+        border-radius: 10px;
+        text-decoration: none;
+        transition: all 0.3s ease;
+    }
+
+    .map-action-btn:hover {
+        background: var(--cs-teal-500);
+        color: white;
+    }
+
+    /* FAQ Section */
+    .faq-section {
+        padding: 100px 0;
+        background: white;
+    }
+
+    .faq-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 24px;
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+
+    @media (max-width: 767px) {
+        .faq-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .faq-item {
+        background: var(--cs-slate-50);
+        border-radius: 16px;
+        padding: 24px;
+        transition: all 0.3s ease;
+    }
+
+    .faq-item:hover {
+        background: white;
+        box-shadow: var(--shadow-md);
+    }
+
+    .faq-item h4 {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        margin-bottom: 12px;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .faq-item h4 i {
+        color: var(--cs-teal-500);
+        font-size: 1.25rem;
+        margin-top: 2px;
+    }
+
+    .faq-item p {
+        font-size: 0.95rem;
+        color: var(--cs-slate-600);
+        margin: 0;
+        line-height: 1.6;
+        padding-left: 32px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="contact-hero">
+    <div class="container">
+        <div class="contact-hero-content">
+            <div class="contact-hero-badge">
+                <i class="bi bi-headset"></i>
+                We're Here to Help
+            </div>
+            <h1>Get in <span class="text-gradient">Touch</span></h1>
+            <p>Have questions about our courses? Want to enroll? Need corporate training? Reach out and we'll get back to you as soon as possible.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Quick Contact Cards -->
+<section class="quick-contact">
+    <div class="container">
+        <div class="quick-contact-grid">
+            <a href="https://wa.me/260770701517" target="_blank" class="quick-contact-card">
+                <div class="quick-contact-icon whatsapp">
+                    <i class="bi bi-whatsapp"></i>
+                </div>
+                <h3>WhatsApp Us</h3>
+                <p class="highlight">+260 770 701 517</p>
+                <p>Quick responses, instant support</p>
+            </a>
+
+            <a href="tel:+260770701517" class="quick-contact-card">
+                <div class="quick-contact-icon phone">
+                    <i class="bi bi-telephone-fill"></i>
+                </div>
+                <h3>Call Us</h3>
+                <p class="highlight">+260 770 701 517</p>
+                <p>Mon-Fri: 8:00 AM - 5:00 PM</p>
+            </a>
+
+            <a href="mailto:info@codesync.co.zm" class="quick-contact-card">
+                <div class="quick-contact-icon email">
+                    <i class="bi bi-envelope-fill"></i>
+                </div>
+                <h3>Email Us</h3>
+                <p class="highlight">info@codesync.co.zm</p>
+                <p>We reply within 24 hours</p>
+            </a>
+
+            <div class="quick-contact-card">
+                <div class="quick-contact-icon location">
+                    <i class="bi bi-geo-alt-fill"></i>
+                </div>
+                <h3>Visit Us</h3>
+                <p class="highlight">Lusaka, Zambia</p>
+                <p>Room 504, 5th Floor, Kulima Tower<br>Katunjila Road (Next to ACC)</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Main Contact Section -->
+<section class="contact-section">
+    <div class="container">
+        <div class="contact-grid">
+            <!-- Contact Form -->
+            <div class="contact-form-card">
+                <h2>Send Us a Message</h2>
+                <p>Fill out the form below and we'll get back to you shortly.</p>
+
+                <form method="POST" action="{{ url_for('main.contact') }}">
+                    <div class="form-group">
+                        <label class="form-label">Your Name *</label>
+                        <input type="text" name="name" class="form-control" placeholder="Enter your full name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Email Address *</label>
+                        <input type="email" name="email" class="form-control" placeholder="your.email@example.com" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Phone Number</label>
+                        <input type="tel" name="phone" class="form-control" placeholder="+260 9XX XXX XXX">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Subject *</label>
+                        <select name="subject" class="form-control form-select" required>
+                            <option value="">What is this about?</option>
+                            <option value="general">General Inquiry</option>
+                            <option value="courses">Course Information</option>
+                            <option value="enrollment">Enrollment</option>
+                            <option value="corporate">Corporate Training</option>
+                            <option value="payment">Payment</option>
+                            <option value="support">Technical Support</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Message *</label>
+                        <textarea name="message" class="form-control" placeholder="Tell us how we can help you..." required></textarea>
+                    </div>
+
+                    <button type="submit" class="submit-btn">
+                        <i class="bi bi-send-fill"></i>
+                        Send Message
+                    </button>
+                </form>
+
+                <div class="whatsapp-cta">
+                    <p>Prefer instant messaging? Chat with us on WhatsApp!</p>
+                    <a href="https://wa.me/260770701517?text=Hello%20CodeSync%20Academy!%20I%20would%20like%20to%20inquire%20about%20your%20courses." target="_blank" class="whatsapp-btn">
+                        <i class="bi bi-whatsapp"></i>
+                        Chat on WhatsApp
+                    </a>
+                </div>
+            </div>
+
+            <!-- Info Side -->
+            <div class="contact-info-side">
+                <!-- Office Hours -->
+                <div class="office-hours-card">
+                    <h3><i class="bi bi-clock-fill"></i> Office Hours</h3>
+                    <ul class="hours-list">
+                        <li>
+                            <strong>Monday - Friday</strong>
+                            <span>8:00 AM - 5:00 PM</span>
+                        </li>
+                        <li>
+                            <strong>Saturday</strong>
+                            <span>9:00 AM - 1:00 PM</span>
+                        </li>
+                        <li>
+                            <strong>Sunday</strong>
+                            <span class="closed">Closed</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Map -->
+                <div class="map-card">
+                    <div class="map-header">
+                        <h3><i class="bi bi-geo-alt-fill"></i> Our Location</h3>
+                        <p>Room 504, 5th Floor, Kulima Tower Building, Katunjila Road, Lusaka</p>
+                    </div>
+                    <div class="map-container">
+                        <!-- Google Maps Embed - Kulima Tower, Lusaka, Zambia -->
+                        <iframe
+                            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3845.0!2d28.2833!3d-15.4167!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1940f4c7b5a1a7f3%3A0x2e8b8e0a3c4d5f6a!2sKulima%20Tower%2C%20Lusaka%2C%20Zambia!5e0!3m2!1sen!2sus!4v1706000000000!5m2!1sen!2sus"
+                            allowfullscreen=""
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade">
+                        </iframe>
+                    </div>
+                    <div class="map-actions">
+                        <a href="https://www.google.com/maps/dir//Kulima+Tower,+Katunjila+Road,+Lusaka,+Zambia" target="_blank" class="map-action-btn">
+                            <i class="bi bi-signpost-2-fill"></i>
+                            Get Directions
+                        </a>
+                        <a href="https://www.google.com/maps/place/Kulima+Tower,+Katunjila+Road,+Lusaka,+Zambia" target="_blank" class="map-action-btn">
+                            <i class="bi bi-map-fill"></i>
+                            View on Map
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FAQ Section -->
+<section class="faq-section">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-label">
+                <i class="bi bi-question-circle-fill"></i>
+                FAQ
+            </span>
+            <h2 class="section-title">Frequently Asked Questions</h2>
+            <p class="section-subtitle">Quick answers to common questions about our courses and enrollment</p>
+        </div>
+
+        <div class="faq-grid">
+            <div class="faq-item">
+                <h4><i class="bi bi-check-circle-fill"></i> How do I enroll in a course?</h4>
+                <p>Browse our courses, select the one you're interested in, and click "Enroll Now". Fill out the application form and our team will contact you within 24-48 hours to confirm your enrollment.</p>
+            </div>
+
+            <div class="faq-item">
+                <h4><i class="bi bi-check-circle-fill"></i> What payment methods do you accept?</h4>
+                <p>We accept Mobile Money (MTN, Airtel, Zamtel), bank transfers, and cash payments at our office. Flexible payment plans are available for select courses.</p>
+            </div>
+
+            <div class="faq-item">
+                <h4><i class="bi bi-check-circle-fill"></i> Do you offer corporate training?</h4>
+                <p>Yes! We provide customized corporate training packages for businesses. Contact us on WhatsApp or send an email to discuss your team's training needs.</p>
+            </div>
+
+            <div class="faq-item">
+                <h4><i class="bi bi-check-circle-fill"></i> What certificate do I receive?</h4>
+                <p>Upon successful completion of any course, you receive a Certificate of Completion from CodeSync Academy that verifies your practical skills and knowledge.</p>
+            </div>
+
+            <div class="faq-item">
+                <h4><i class="bi bi-check-circle-fill"></i> Can I reschedule my classes?</h4>
+                <p>Yes, we understand that life happens. Contact us at least 24 hours in advance to reschedule. We'll work with you to find a suitable alternative time.</p>
+            </div>
+
+            <div class="faq-item">
+                <h4><i class="bi bi-check-circle-fill"></i> Is there parking available?</h4>
+                <p>Yes, parking is available nearby. Our facility is conveniently located on the 5th Floor of Kulima Tower Building on Katunjila Road, next to ACC in Lusaka.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="cta-section">
+    <div class="cta-content">
+        <h2 class="cta-title">Ready to Start Learning?</h2>
+        <p class="cta-subtitle">Join CodeSync Academy and gain practical skills that employers need. Enroll today!</p>
+        <div class="d-flex gap-3 justify-content-center flex-wrap">
+            <a href="{{ url_for('main.courses') }}" class="btn-cs btn-gold-cs">
+                <i class="bi bi-rocket-takeoff"></i>
+                Browse Courses
+            </a>
+            <a href="https://wa.me/260770701517?text=Hello%20CodeSync%20Academy!%20I%20want%20to%20enroll%20in%20a%20course." target="_blank" class="btn-cs btn-secondary-cs">
+                <i class="bi bi-whatsapp"></i>
+                WhatsApp: +260 770 701 517
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,1555 @@
+{% extends "base.html" %}
+{% block title %}{{ enrollment.course.title if enrollment.course else 'Course' }} - Student Portal{% endblock %}
+{% block page_title %}{{ enrollment.course.title if enrollment.course else 'Course Content' }}{% endblock %}
+
+{% block content %}
+<div class="course-view-container {% if preferences.dark_mode %}dark-mode{% endif %}" id="courseContainer">
+    <!-- Course Header with XP & Streak -->
+    <div class="course-header">
+        <div class="header-left">
+            <a href="{{ url_for('main.my_courses') }}" class="back-link">
+                <i class="bi bi-arrow-left"></i> My Courses
+            </a>
+            <h1>{{ enrollment.course.title if enrollment.course else 'Course' }}</h1>
+            <div class="course-meta">
+                <span class="badge-status status-{{ enrollment.status }}">
+                    <i class="bi bi-{% if enrollment.status == 'active' %}play-circle{% elif enrollment.status == 'completed' %}check-circle{% else %}clock{% endif %}"></i>
+                    {{ enrollment.status|capitalize }}
+                </span>
+                {% if enrollment.course and enrollment.course.duration_hours %}
+                <span class="meta-item"><i class="bi bi-clock"></i> {{ enrollment.course.duration_hours }}h</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="header-right">
+            <!-- Dark Mode Toggle -->
+            <button class="btn-icon" onclick="toggleDarkMode()" title="Toggle Dark Mode">
+                <i class="bi bi-{% if preferences.dark_mode %}sun{% else %}moon{% endif %}-fill"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Gamification Stats Bar -->
+    {% if gamification %}
+    <div class="gamification-bar">
+        <div class="stat-card xp-card">
+            <div class="stat-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+            <div class="stat-info">
+                <span class="stat-value">{{ gamification.total_xp|default(0) }}</span>
+                <span class="stat-label">Total XP</span>
+            </div>
+        </div>
+        <div class="stat-card level-card">
+            <div class="level-ring">
+                <svg viewBox="0 0 36 36">
+                    <circle cx="18" cy="18" r="16" fill="none" stroke="#e2e8f0" stroke-width="3"/>
+                    <circle cx="18" cy="18" r="16" fill="none" stroke="url(#levelGradient)" stroke-width="3"
+                            stroke-dasharray="{{ gamification.level_progress_percentage|default(0) }}, 100"
+                            transform="rotate(-90 18 18)"/>
+                    <defs>
+                        <linearGradient id="levelGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" style="stop-color:#0d9488"/>
+                            <stop offset="100%" style="stop-color:#14b8a6"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <span class="level-number">{{ gamification.level|default(1) }}</span>
+            </div>
+            <div class="stat-info">
+                <span class="stat-label">Level</span>
+                <span class="stat-sub">{{ gamification.xp_to_next_level|default(100) }} XP to next</span>
+            </div>
+        </div>
+        <div class="stat-card streak-card {% if streak_info.streak_active %}active{% endif %}">
+            <div class="stat-icon fire"><i class="bi bi-fire"></i></div>
+            <div class="stat-info">
+                <span class="stat-value">{{ streak_info.current_streak|default(0) }}</span>
+                <span class="stat-label">Day Streak</span>
+            </div>
+        </div>
+        <div class="stat-card badges-card" onclick="showBadgesModal()">
+            <div class="badges-preview">
+                {% for badge in gamification.badges[:3] %}
+                <span class="badge-icon" title="{{ badge.name }}"><i class="bi {{ badge.icon }}"></i></span>
+                {% endfor %}
+                {% if gamification.badges|length > 3 %}
+                <span class="badge-more">+{{ gamification.badges|length - 3 }}</span>
+                {% endif %}
+            </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ gamification.badges|length|default(0) }}</span>
+                <span class="stat-label">Badges</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Continue Learning Button -->
+    {% if continue_learning %}
+    <div class="continue-learning-card">
+        <div class="continue-info">
+            <span class="continue-label">Continue where you left off</span>
+            <span class="continue-lesson">{{ continue_learning.lesson_title }}</span>
+        </div>
+        <a href="{{ url_for('main.lesson_view', enrollment_id=continue_learning.enrollment_id, lesson_id=continue_learning.lesson_id) }}" class="btn-continue">
+            <i class="bi bi-play-fill"></i> Continue Learning
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Progress Card -->
+    <div class="progress-card">
+        <div class="progress-header">
+            <span class="progress-label">Course Progress</span>
+            <span class="progress-value">{{ enrollment.progress_percentage }}%</span>
+        </div>
+        <div class="progress-bar-wrapper">
+            <div class="progress-bar-fill {% if enrollment.progress_percentage >= 100 %}complete{% endif %}"
+                 style="width: {{ enrollment.progress_percentage }}%"></div>
+        </div>
+        <div class="progress-stats">
+            <span><i class="bi bi-collection"></i> {{ curriculum|length if curriculum else 0 }} Modules</span>
+            <span><i class="bi bi-file-text"></i> {{ curriculum|map(attribute='lessons')|map('length')|sum if curriculum else 0 }} Lessons</span>
+            <span><i class="bi bi-check-circle"></i> {{ gamification.lessons_completed|default(0) }} Completed</span>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="content-grid">
+        <!-- Curriculum Section -->
+        <div class="curriculum-section">
+            <div class="section-header">
+                <h2><i class="bi bi-journal-text"></i> Course Curriculum</h2>
+            </div>
+
+            {% if curriculum %}
+            <div class="modules-list">
+                {% for module in curriculum %}
+                <div class="module-card {% if module.is_locked %}locked{% endif %}" data-module="{{ loop.index }}">
+                    <div class="module-header" onclick="toggleModule({{ loop.index }})">
+                        <div class="module-info">
+                            <span class="module-number">{{ loop.index }}</span>
+                            <div class="module-title-wrapper">
+                                <h3>{{ module.title }}</h3>
+                                <span class="module-meta">{{ module.lessons|length }} lessons</span>
+                            </div>
+                        </div>
+                        <div class="module-toggle">
+                            {% if module.is_locked %}
+                            <i class="bi bi-lock-fill lock-icon"></i>
+                            {% endif %}
+                            <i class="bi bi-chevron-down chevron-icon"></i>
+                        </div>
+                    </div>
+                    <div class="module-content {% if loop.first and not module.is_locked %}open{% endif %}" id="module-content-{{ loop.index }}">
+                        <div class="lessons-list">
+                            {% for lesson in module.lessons %}
+                            {% set lesson_progress = 100 if lesson.is_completed else 0 %}
+                            <div class="lesson-item {% if lesson.is_locked %}locked{% endif %} {% if lesson.is_completed %}completed{% endif %}">
+                                <div class="lesson-icon">
+                                    {% if lesson.is_completed %}
+                                    <i class="bi bi-check-circle-fill"></i>
+                                    {% elif lesson.content_type == 'video' %}
+                                    <i class="bi bi-play-circle"></i>
+                                    {% else %}
+                                    <i class="bi bi-file-text"></i>
+                                    {% endif %}
+                                </div>
+                                <div class="lesson-info">
+                                    <div class="lesson-title-row">
+                                        <span class="lesson-title">{{ lesson.title }}</span>
+                                        <div class="lesson-badges">
+                                            {% if lesson.is_completed %}
+                                            <span class="lesson-xp">+25 XP</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="lesson-progress-bar">
+                                        <div class="lesson-progress-fill {% if lesson.is_completed %}completed{% endif %}"
+                                             style="width: {{ lesson_progress }}%"></div>
+                                    </div>
+                                    <div class="lesson-meta">
+                                        {% if lesson.duration_minutes %}
+                                        <span><i class="bi bi-clock"></i> {{ lesson.duration_minutes }} min</span>
+                                        {% endif %}
+                                        {% if lesson.is_completed %}
+                                        <span class="completed-badge"><i class="bi bi-check"></i> Completed</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="lesson-actions">
+                                    {% if lesson.is_locked %}
+                                    <span class="btn-locked"><i class="bi bi-lock"></i></span>
+                                    {% else %}
+                                    <a href="{{ url_for('main.lesson_view', enrollment_id=enrollment.id, lesson_id=lesson.id) }}"
+                                       class="btn-lesson {% if lesson.is_completed %}btn-review{% else %}btn-start{% endif %}">
+                                        {% if lesson.is_completed %}Review{% else %}Start{% endif %}
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+
+                            {% if module.require_module_test and module.module_test %}
+                            <!-- Module Test -->
+                            {% set mt = module.module_test %}
+                            {% set all_lessons_done = module.lessons|selectattr('is_completed')|list|length == module.lessons|length %}
+                            <div class="module-test-item {% if mt.has_passed %}passed{% elif not all_lessons_done %}locked{% endif %}">
+                                <div class="lesson-icon module-test-icon">
+                                    {% if mt.has_passed %}
+                                    <i class="bi bi-patch-check-fill"></i>
+                                    {% else %}
+                                    <i class="bi bi-clipboard-check"></i>
+                                    {% endif %}
+                                </div>
+                                <div class="lesson-info">
+                                    <div class="lesson-title-row">
+                                        <span class="lesson-title module-test-title">{{ mt.title }}</span>
+                                        <div class="lesson-badges">
+                                            {% if mt.has_passed %}
+                                            <span class="lesson-xp test-passed-badge"><i class="bi bi-check-circle-fill"></i> Passed</span>
+                                            {% else %}
+                                            <span class="test-required-badge">Required</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="lesson-meta">
+                                        <span><i class="bi bi-question-circle"></i> {{ mt.question_count }} questions</span>
+                                        <span><i class="bi bi-bullseye"></i> {{ mt.passing_score }}% to pass</span>
+                                        {% if mt.time_limit_minutes %}
+                                        <span><i class="bi bi-clock"></i> {{ mt.time_limit_minutes }} min</span>
+                                        {% endif %}
+                                        {% if mt.attempts_used is defined and mt.attempts_used > 0 and not mt.has_passed %}
+                                        <span class="attempts-remaining"><i class="bi bi-arrow-repeat"></i> {{ mt.attempts_remaining }} attempt{{ 's' if mt.attempts_remaining != 1 else '' }} left</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="lesson-actions">
+                                    {% if mt.has_passed %}
+                                    <span class="btn-lesson btn-review"><i class="bi bi-check"></i> Done</span>
+                                    {% elif not all_lessons_done %}
+                                    <span class="btn-locked" title="Complete all lessons first"><i class="bi bi-lock"></i></span>
+                                    {% elif mt.attempts_remaining is defined and mt.attempts_remaining <= 0 %}
+                                    <span class="btn-locked" title="No attempts remaining"><i class="bi bi-x-circle"></i></span>
+                                    {% else %}
+                                    <a href="{{ url_for('main.quiz_view', quiz_id=mt.id) }}" class="btn-lesson btn-test">
+                                        {% if mt.attempts_used is defined and mt.attempts_used > 0 %}Retry{% else %}Take Test{% endif %}
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-curriculum">
+                <i class="bi bi-journal-x"></i>
+                <p>No curriculum available yet.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="course-sidebar">
+            <!-- Course Info Card -->
+            <div class="sidebar-card">
+                <h4><i class="bi bi-info-circle"></i> Course Info</h4>
+                <div class="info-list">
+                    <div class="info-item">
+                        <span class="info-label">Status</span>
+                        <span class="info-value status-{{ enrollment.status }}">{{ enrollment.status|capitalize }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Enrolled</span>
+                        <span class="info-value">{{ enrollment.enrolled_at[:10] }}</span>
+                    </div>
+                    {% if enrollment.course and enrollment.course.difficulty_level %}
+                    <div class="info-item">
+                        <span class="info-label">Level</span>
+                        <span class="info-value">{{ enrollment.course.difficulty_level|capitalize }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+                {% if enrollment.status == 'completed' %}
+                <a href="{{ url_for('main.certificates') }}" class="btn-certificate">
+                    <i class="bi bi-award"></i> View Certificate
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- Practical Exercises Card -->
+            <div class="sidebar-card exercises-card">
+                <h4><i class="bi bi-file-earmark-code"></i> Practical Exercises</h4>
+                <p style="font-size: 0.8rem; color: var(--text-secondary); margin: 0 0 0.75rem 0;">
+                    Complete hands-on exercises to improve your skills
+                </p>
+                <a href="{{ url_for('main.course_exercises', enrollment_id=enrollment.id) }}" class="btn-exercises">
+                    <i class="bi bi-arrow-right-circle"></i> View Exercises
+                </a>
+            </div>
+
+            <!-- CA Score Card -->
+            {% if ca_score %}
+            <div class="sidebar-card ca-score-card">
+                <h4><i class="bi bi-graph-up"></i> Continuous Assessment</h4>
+                <div class="ca-overview">
+                    <div class="ca-total-score">
+                        {% if ca_score.final_grade is not none %}
+                        <span class="ca-score-value {% if ca_score.passed %}passed{% else %}not-passed{% endif %}">
+                            {{ ca_score.final_grade|default(0)|round(1) }}%
+                        </span>
+                        <span class="ca-score-label">Final Score</span>
+                        {% else %}
+                        <span class="ca-score-value">
+                            {{ ca_score.ca_score|default(0)|round(1) }}%
+                        </span>
+                        <span class="ca-score-label">CA Score (40%)</span>
+                        {% endif %}
+                    </div>
+                    {% if ca_score.grade_letter %}
+                    <div class="ca-grade">
+                        <span class="grade-badge grade-{{ ca_score.grade_letter|lower }}">{{ ca_score.grade_letter }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="ca-breakdown">
+                    <div class="ca-component">
+                        <div class="ca-component-header">
+                            <span class="ca-component-name">Quizzes ({{ ca_score.quiz_weight|default(40) }}%)</span>
+                            <span class="ca-component-score">{{ ca_score.quiz_average_score|default(0)|round(1) }}%</span>
+                        </div>
+                        <div class="ca-progress-bar">
+                            <div class="ca-progress-fill" style="width: {{ ca_score.quiz_average_score|default(0) }}%"></div>
+                        </div>
+                    </div>
+                    {% if ca_score.practical_weight > 0 %}
+                    <div class="ca-component">
+                        <div class="ca-component-header">
+                            <span class="ca-component-name">Practicals ({{ ca_score.practical_weight|default(0) }}%)</span>
+                            <span class="ca-component-score">{{ ca_score.practical_average_score|default(0)|round(1) }}%</span>
+                        </div>
+                        <div class="ca-progress-bar">
+                            <div class="ca-progress-fill" style="width: {{ ca_score.practical_average_score|default(0) }}%"></div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if ca_score.final_exam_score is not none %}
+                    <div class="ca-component">
+                        <div class="ca-component-header">
+                            <span class="ca-component-name">Final Exam ({{ ca_score.final_exam_weight|default(60) }}%)</span>
+                            <span class="ca-component-score">{{ ca_score.final_exam_score|default(0)|round(1) }}%</span>
+                        </div>
+                        <div class="ca-progress-bar">
+                            <div class="ca-progress-fill exam" style="width: {{ ca_score.final_exam_score|default(0) }}%"></div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% if ca_score.passed %}
+                <div class="ca-status passed">
+                    <i class="bi bi-check-circle-fill"></i> You have passed this course!
+                </div>
+                {% elif ca_score.final_exam_score is none %}
+                <div class="ca-status pending" style="background: #fef3c7; color: #92400e;">
+                    <i class="bi bi-hourglass-split"></i> Final exam pending
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Daily Challenge Card -->
+            <div class="sidebar-card challenge-card">
+                <h4><i class="bi bi-trophy"></i> Daily Challenge</h4>
+                <div class="challenge-content">
+                    <div class="challenge-icon"><i class="bi bi-bullseye"></i></div>
+                    <div class="challenge-info">
+                        <span class="challenge-title">Complete 2 Lessons</span>
+                        <div class="challenge-progress">
+                            <div class="challenge-bar" style="width: 50%"></div>
+                        </div>
+                        <span class="challenge-reward"><i class="bi bi-lightning"></i> +50 XP</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Achievements Preview -->
+            <div class="sidebar-card achievements-card">
+                <h4><i class="bi bi-award"></i> Recent Achievements</h4>
+                <div class="achievements-list">
+                    {% if gamification and gamification.badges %}
+                    {% for badge in gamification.badges[:3] %}
+                    <div class="achievement-item">
+                        <div class="achievement-icon bg-{{ badge.color }}">
+                            <i class="bi {{ badge.icon }}"></i>
+                        </div>
+                        <div class="achievement-info">
+                            <span class="achievement-name">{{ badge.name }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div class="empty-achievements">
+                        <i class="bi bi-star"></i>
+                        <p>Complete lessons to earn badges!</p>
+                    </div>
+                    {% endif %}
+                </div>
+                <button class="btn-view-all" onclick="showBadgesModal()">
+                    View All Badges <i class="bi bi-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Badges Modal -->
+<div class="modal-overlay" id="badgesModal" onclick="hideBadgesModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h3><i class="bi bi-award"></i> All Badges</h3>
+            <button class="btn-close-modal" onclick="hideBadgesModal()"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="modal-body" id="badgesContainer">
+            <p>Loading badges...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Confetti Canvas -->
+<canvas id="confettiCanvas"></canvas>
+
+<style>
+/* ============================================
+   COURSE VIEW - GAMIFICATION UPDATE
+   ============================================ */
+
+.course-view-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    transition: all 0.3s;
+}
+
+/* Dark Mode */
+.course-view-container.dark-mode {
+    --bg-primary: #0f172a;
+    --bg-secondary: #1e293b;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --border-color: #334155;
+}
+
+.dark-mode .module-card,
+.dark-mode .sidebar-card,
+.dark-mode .progress-card,
+.dark-mode .gamification-bar .stat-card,
+.dark-mode .continue-learning-card {
+    background: var(--bg-secondary);
+    border-color: var(--border-color);
+}
+
+.dark-mode .module-header { background: #1e293b; }
+.dark-mode .module-header:hover { background: #334155; }
+.dark-mode h1, .dark-mode h2, .dark-mode h3, .dark-mode h4 { color: var(--text-primary); }
+.dark-mode .lesson-title, .dark-mode .stat-value { color: var(--text-primary); }
+
+/* Header */
+.course-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: #0d9488;
+    font-size: 0.75rem;
+    text-decoration: none;
+    margin-bottom: 0.25rem;
+}
+
+.course-header h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 0.5rem 0;
+}
+
+.course-meta {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.badge-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.badge-status.status-active { background: #ccfbf1; color: #0d9488; }
+.badge-status.status-completed { background: #d1fae5; color: #059669; }
+
+.meta-item {
+    font-size: 0.75rem;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.btn-icon {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 8px;
+    background: #f1f5f9;
+    color: #475569;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.btn-icon:hover {
+    background: #e2e8f0;
+    color: #0d9488;
+}
+
+/* Gamification Stats Bar */
+.gamification-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.stat-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.875rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: all 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.stat-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+.xp-card .stat-icon { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); color: #d97706; }
+.streak-card .stat-icon { background: #fee2e2; color: #94a3b8; }
+.streak-card.active .stat-icon.fire { background: linear-gradient(135deg, #fecaca 0%, #fca5a5 100%); color: #ef4444; animation: pulse 1.5s infinite; }
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+}
+
+.level-ring {
+    width: 44px;
+    height: 44px;
+    position: relative;
+}
+
+.level-ring svg {
+    width: 100%;
+    height: 100%;
+}
+
+.level-number {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #0d9488;
+}
+
+.stat-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1;
+}
+
+.stat-label {
+    font-size: 0.7rem;
+    color: #64748b;
+}
+
+.stat-sub {
+    font-size: 0.6rem;
+    color: #94a3b8;
+}
+
+.badges-card {
+    cursor: pointer;
+}
+
+.badges-preview {
+    display: flex;
+    gap: -0.25rem;
+}
+
+.badge-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    border: 2px solid #fff;
+    margin-left: -6px;
+}
+
+.badge-icon:first-child { margin-left: 0; }
+
+.badge-more {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    font-weight: 600;
+    margin-left: -6px;
+}
+
+/* Continue Learning Card */
+.continue-learning-card {
+    background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    color: #fff;
+}
+
+.continue-label {
+    font-size: 0.7rem;
+    opacity: 0.9;
+}
+
+.continue-lesson {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.btn-continue {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.btn-continue:hover {
+    background: rgba(255,255,255,0.3);
+    color: #fff;
+}
+
+/* Progress Card */
+.progress-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.progress-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.progress-value {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0d9488;
+}
+
+.progress-bar-wrapper {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 0.5rem;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0d9488 0%, #14b8a6 100%);
+    border-radius: 4px;
+    transition: width 0.5s ease;
+}
+
+.progress-bar-fill.complete {
+    background: linear-gradient(90deg, #059669 0%, #10b981 100%);
+}
+
+.progress-stats {
+    display: flex;
+    gap: 1.5rem;
+    font-size: 0.7rem;
+    color: #64748b;
+}
+
+.progress-stats span {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+/* Content Grid */
+.content-grid {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 1.25rem;
+}
+
+/* Curriculum Section */
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.section-header h2 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #0f172a;
+    margin: 0;
+}
+
+.section-header h2 i {
+    color: #0d9488;
+}
+
+/* Module Card */
+.modules-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.module-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.module-card.locked { opacity: 0.7; }
+
+.module-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.875rem 1rem;
+    cursor: pointer;
+    background: #f8fafc;
+    transition: background 0.2s;
+}
+
+.module-header:hover { background: #f1f5f9; }
+
+.module-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.module-number {
+    width: 28px;
+    height: 28px;
+    background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+    color: #fff;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.module-card.locked .module-number { background: #94a3b8; }
+
+.module-title-wrapper h3 {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0;
+}
+
+.module-meta {
+    font-size: 0.7rem;
+    color: #64748b;
+}
+
+.module-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.lock-icon { color: #94a3b8; font-size: 0.8rem; }
+.chevron-icon {
+    color: #64748b;
+    font-size: 0.9rem;
+    transition: transform 0.2s;
+}
+
+.module-card.open .chevron-icon { transform: rotate(180deg); }
+
+.module-content {
+    display: none;
+    border-top: 1px solid #e2e8f0;
+}
+
+.module-content.open { display: block; }
+
+/* Lessons List */
+.lessons-list { padding: 0.5rem; }
+
+.lesson-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border-radius: 8px;
+    transition: background 0.2s;
+}
+
+.lesson-item:hover { background: #f8fafc; }
+.lesson-item.locked { opacity: 0.6; }
+
+.lesson-icon {
+    width: 32px;
+    height: 32px;
+    background: #f1f5f9;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.lesson-icon i { font-size: 0.9rem; color: #64748b; }
+.lesson-item.completed .lesson-icon { background: #d1fae5; }
+.lesson-item.completed .lesson-icon i { color: #10b981; }
+
+.lesson-info { flex: 1; min-width: 0; }
+
+.lesson-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+}
+
+.lesson-title {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #334155;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lesson-xp {
+    font-size: 0.6rem;
+    font-weight: 600;
+    color: #d97706;
+    background: #fef3c7;
+    padding: 0.125rem 0.375rem;
+    border-radius: 4px;
+}
+
+.lesson-progress-bar {
+    height: 3px;
+    background: #e2e8f0;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 0.25rem;
+}
+
+.lesson-progress-fill {
+    height: 100%;
+    background: #cbd5e1;
+    border-radius: 2px;
+}
+
+.lesson-progress-fill.completed {
+    background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+}
+
+.lesson-meta {
+    display: flex;
+    gap: 0.75rem;
+    font-size: 0.65rem;
+    color: #94a3b8;
+}
+
+.lesson-meta span {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.completed-badge {
+    color: #10b981;
+    font-weight: 500;
+}
+
+.lesson-actions { flex-shrink: 0; }
+
+.btn-lesson {
+    display: inline-block;
+    padding: 0.375rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.btn-start {
+    background: #0d9488;
+    color: #fff;
+}
+
+.btn-start:hover { background: #0f766e; color: #fff; }
+
+.btn-review {
+    background: #d1fae5;
+    color: #059669;
+    border: 1px solid #a7f3d0;
+}
+
+.btn-review:hover { background: #a7f3d0; color: #047857; }
+
+.btn-locked {
+    color: #94a3b8;
+    font-size: 0.8rem;
+}
+
+/* Module Test Item */
+.module-test-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border-radius: 8px;
+    transition: background 0.2s;
+    margin-top: 0.25rem;
+    border-top: 2px dashed #e2e8f0;
+    background: #fef3c7;
+}
+.module-test-item:hover { background: #fde68a; }
+.module-test-item.locked { opacity: 0.6; background: #f8fafc; }
+.module-test-item.passed { background: #d1fae5; }
+.module-test-item.passed:hover { background: #a7f3d0; }
+
+.module-test-icon { background: #fef3c7 !important; }
+.module-test-icon i { color: #d97706 !important; font-size: 1rem !important; }
+.module-test-item.passed .module-test-icon { background: #d1fae5 !important; }
+.module-test-item.passed .module-test-icon i { color: #10b981 !important; }
+
+.module-test-title { font-weight: 600 !important; }
+
+.test-required-badge {
+    font-size: 0.65rem;
+    font-weight: 600;
+    background: #f59e0b;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+.test-passed-badge {
+    font-size: 0.65rem;
+    font-weight: 600;
+    background: #10b981;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+.attempts-remaining {
+    color: #d97706;
+    font-weight: 500;
+}
+
+.btn-test {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: #fff;
+}
+.btn-test:hover { background: linear-gradient(135deg, #d97706 0%, #b45309 100%); color: #fff; }
+
+/* Sidebar */
+.course-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.sidebar-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1rem;
+}
+
+.sidebar-card h4 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #0f172a;
+    margin: 0 0 0.75rem 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.sidebar-card h4 i { color: #0d9488; }
+
+.info-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.info-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.info-label { font-size: 0.7rem; color: #64748b; }
+.info-value { font-size: 0.75rem; font-weight: 600; color: #334155; }
+.info-value.status-active { color: #0d9488; }
+.info-value.status-completed { color: #059669; }
+
+.btn-certificate {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.5rem;
+    margin-top: 0.75rem;
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    color: #fff;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.btn-exercises {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.5rem;
+    background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+    color: #fff;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.btn-exercises:hover {
+    opacity: 0.9;
+    color: #fff;
+}
+
+/* CA Score Card */
+.ca-score-card {
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+    border: 1px solid #86efac;
+}
+
+.ca-overview {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+}
+
+.ca-total-score {
+    text-align: center;
+}
+
+.ca-score-value {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #059669;
+}
+
+.ca-score-value.not-passed {
+    color: #dc2626;
+}
+
+.ca-score-label {
+    font-size: 0.65rem;
+    color: #64748b;
+}
+
+.ca-grade {
+    text-align: center;
+}
+
+.grade-badge {
+    display: inline-block;
+    padding: 0.375rem 0.75rem;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.grade-badge.grade-a { background: #d1fae5; color: #059669; }
+.grade-badge.grade-b { background: #dbeafe; color: #2563eb; }
+.grade-badge.grade-c { background: #fef3c7; color: #d97706; }
+.grade-badge.grade-d { background: #fed7aa; color: #ea580c; }
+.grade-badge.grade-f { background: #fee2e2; color: #dc2626; }
+
+.ca-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.ca-component-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    margin-bottom: 0.25rem;
+}
+
+.ca-component-name {
+    color: #475569;
+}
+
+.ca-component-score {
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.ca-progress-bar {
+    height: 6px;
+    background: rgba(0,0,0,0.1);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.ca-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0d9488 0%, #14b8a6 100%);
+    border-radius: 3px;
+    transition: width 0.3s;
+}
+
+.ca-progress-fill.exam {
+    background: linear-gradient(90deg, #7c3aed 0%, #a78bfa 100%);
+}
+
+.ca-status {
+    margin-top: 0.75rem;
+    padding: 0.5rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.ca-status.passed {
+    background: #d1fae5;
+    color: #059669;
+}
+
+/* Challenge Card */
+.challenge-card {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    border: none;
+}
+
+.challenge-content {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.challenge-icon {
+    width: 40px;
+    height: 40px;
+    background: #fff;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #d97706;
+    font-size: 1.25rem;
+}
+
+.challenge-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #92400e;
+}
+
+.challenge-progress {
+    height: 4px;
+    background: rgba(255,255,255,0.5);
+    border-radius: 2px;
+    margin: 0.25rem 0;
+    overflow: hidden;
+}
+
+.challenge-bar {
+    height: 100%;
+    background: #d97706;
+    border-radius: 2px;
+}
+
+.challenge-reward {
+    font-size: 0.65rem;
+    color: #92400e;
+}
+
+/* Achievements */
+.achievements-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.achievement-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.achievement-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 0.75rem;
+}
+
+.achievement-icon.bg-success { background: #10b981; }
+.achievement-icon.bg-warning { background: #f59e0b; }
+.achievement-icon.bg-primary { background: #0d9488; }
+.achievement-icon.bg-danger { background: #ef4444; }
+.achievement-icon.bg-info { background: #0ea5e9; }
+
+.achievement-name {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #334155;
+}
+
+.empty-achievements {
+    text-align: center;
+    padding: 1rem;
+    color: #94a3b8;
+}
+
+.empty-achievements i {
+    font-size: 1.5rem;
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+.empty-achievements p {
+    font-size: 0.7rem;
+    margin: 0;
+}
+
+.btn-view-all {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    width: 100%;
+    padding: 0.5rem;
+    margin-top: 0.75rem;
+    background: #f1f5f9;
+    border: none;
+    border-radius: 6px;
+    color: #0d9488;
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-view-all:hover { background: #e2e8f0; }
+
+/* Modal */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal-overlay.show { display: flex; }
+
+.modal-content {
+    background: #fff;
+    border-radius: 16px;
+    width: 90%;
+    max-width: 500px;
+    max-height: 80vh;
+    overflow: hidden;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.modal-header h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.btn-close-modal {
+    background: none;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+    font-size: 1rem;
+}
+
+.modal-body {
+    padding: 1.25rem;
+    overflow-y: auto;
+    max-height: 60vh;
+}
+
+/* Confetti Canvas */
+#confettiCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9999;
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+    .content-grid { grid-template-columns: 1fr; }
+    .gamification-bar { grid-template-columns: repeat(2, 1fr); }
+    .course-sidebar { order: -1; }
+}
+
+@media (max-width: 768px) {
+    .gamification-bar { grid-template-columns: 1fr 1fr; }
+    .stat-card { padding: 0.75rem; }
+    .continue-learning-card { flex-direction: column; gap: 0.75rem; text-align: center; }
+    .btn-continue { width: 100%; justify-content: center; }
+}
+
+@media (max-width: 480px) {
+    .gamification-bar { grid-template-columns: 1fr; }
+    .course-header { flex-direction: column; gap: 0.5rem; }
+}
+</style>
+
+<script>
+function toggleModule(index) {
+    const card = document.querySelector(`[data-module="${index}"]`);
+    const content = document.getElementById(`module-content-${index}`);
+    if (card && content) {
+        card.classList.toggle('open');
+        content.classList.toggle('open');
+    }
+}
+
+function toggleDarkMode() {
+    const container = document.getElementById('courseContainer');
+    container.classList.toggle('dark-mode');
+
+    // Save preference
+    fetch('/api/v1/gamification/preferences', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dark_mode: container.classList.contains('dark-mode') })
+    }).catch(() => {});
+}
+
+function showBadgesModal() {
+    const modal = document.getElementById('badgesModal');
+    modal.classList.add('show');
+    loadBadges();
+}
+
+function hideBadgesModal() {
+    document.getElementById('badgesModal').classList.remove('show');
+}
+
+function loadBadges() {
+    const container = document.getElementById('badgesContainer');
+    container.innerHTML = `
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem;">
+            {% for badge in gamification.badges %}
+            <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: #f8fafc; border-radius: 8px;">
+                <div style="width: 40px; height: 40px; background: linear-gradient(135deg, #0d9488, #14b8a6); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff;">
+                    <i class="bi {{ badge.icon }}"></i>
+                </div>
+                <div>
+                    <div style="font-weight: 600; font-size: 0.8rem;">{{ badge.name }}</div>
+                    <div style="font-size: 0.65rem; color: #64748b;">{{ badge.description }}</div>
+                </div>
+            </div>
+            {% else %}
+            <p style="text-align: center; color: #94a3b8;">Complete lessons to earn badges!</p>
+            {% endfor %}
+        </div>
+    `;
+}
+
+// Confetti for course completion
+{% if enrollment.status == 'completed' and enrollment.progress_percentage >= 100 %}
+document.addEventListener('DOMContentLoaded', function() {
+    launchConfetti();
+});
+
+function launchConfetti() {
+    const canvas = document.getElementById('confettiCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const particles = [];
+    const colors = ['#0d9488', '#14b8a6', '#f59e0b', '#10b981', '#6366f1', '#ec4899'];
+
+    for (let i = 0; i < 150; i++) {
+        particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height - canvas.height,
+            r: Math.random() * 6 + 2,
+            d: Math.random() * 150,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            tilt: Math.random() * 10 - 5,
+            tiltAngle: 0,
+            tiltAngleInc: Math.random() * 0.07 + 0.05
+        });
+    }
+
+    let animationId;
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        particles.forEach((p, i) => {
+            ctx.beginPath();
+            ctx.fillStyle = p.color;
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+
+            p.tiltAngle += p.tiltAngleInc;
+            p.y += (Math.cos(p.d) + p.r + 1) * 0.5;
+            p.x += Math.sin(p.tiltAngle) * 2;
+
+            if (p.y > canvas.height) {
+                particles[i].y = -10;
+                particles[i].x = Math.random() * canvas.width;
+            }
+        });
+
+        animationId = requestAnimationFrame(draw);
+    }
+
+    draw();
+    setTimeout(() => {
+        cancelAnimationFrame(animationId);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }, 5000);
+}
+{% endif %}
+
+// Initialize first non-locked module as open
+document.addEventListener('DOMContentLoaded', function() {
+    const firstModule = document.querySelector('.module-card:not(.locked)');
+    if (firstModule) {
+        firstModule.classList.add('open');
+        const index = firstModule.dataset.module;
+        const content = document.getElementById(`module-content-${index}`);
+        if (content) content.classList.add('open');
+    }
+});
+</script>
+{% endblock %}

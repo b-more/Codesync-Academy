@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Expense Categories{% endblock %}
+{% block page_title %}Expense Categories{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-tags me-2"></i>Expense Categories</h5>
+                <a href="{{ url_for('main.expenses') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Expenses
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Category</th>
+                            <th>Code</th>
+                            <th>This Month</th>
+                            <th>Total</th>
+                            <th>Budget Limit</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in categories %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="rounded-circle p-2 me-2" style="background-color: {{ cat.color }}20;">
+                                        <i class="{{ cat.icon or 'bi-tag' }}" style="color: {{ cat.color }};"></i>
+                                    </div>
+                                    <div>
+                                        <strong>{{ cat.name }}</strong>
+                                        {% if cat.description %}
+                                        <br><small class="text-muted">{{ cat.description[:50] }}</small>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td><code>{{ cat.code }}</code></td>
+                            <td>
+                                <span class="text-danger">K{{ "%.2f"|format(cat.month_expenses) }}</span>
+                            </td>
+                            <td>
+                                <strong>K{{ "%.2f"|format(cat.total_expenses) }}</strong>
+                            </td>
+                            <td>
+                                {% if cat.budget_limit %}
+                                K{{ "%.2f"|format(cat.budget_limit) }}
+                                {% set usage = (cat.month_expenses / cat.budget_limit * 100) if cat.budget_limit > 0 else 0 %}
+                                <div class="progress mt-1" style="height: 5px;">
+                                    <div class="progress-bar {% if usage > 90 %}bg-danger{% elif usage > 70 %}bg-warning{% else %}bg-success{% endif %}"
+                                         style="width: {{ usage|min(100) }}%;"></div>
+                                </div>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if cat.is_active %}
+                                <span class="badge bg-success">Active</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-5">
+                                No categories found
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-plus-circle me-2"></i>Add New Category</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('main.add_expense_category') }}">
+                    <div class="mb-3">
+                        <label class="form-label">Category Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="name" required
+                               placeholder="e.g., Office Supplies">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="2"
+                                  placeholder="Brief description..."></textarea>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Icon</label>
+                            <select class="form-select" name="icon">
+                                <option value="bi-tag">Tag</option>
+                                <option value="bi-people">People</option>
+                                <option value="bi-building">Building</option>
+                                <option value="bi-lightning">Lightning</option>
+                                <option value="bi-tools">Tools</option>
+                                <option value="bi-car-front">Car</option>
+                                <option value="bi-wifi">Wifi</option>
+                                <option value="bi-book">Book</option>
+                                <option value="bi-megaphone">Megaphone</option>
+                                <option value="bi-paperclip">Paperclip</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Color</label>
+                            <input type="color" class="form-control form-control-color w-100"
+                                   name="color" value="#6c757d">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Monthly Budget Limit</label>
+                        <div class="input-group">
+                            <span class="input-group-text">K</span>
+                            <input type="number" class="form-control" name="budget_limit"
+                                   step="0.01" min="0" placeholder="Optional">
+                        </div>
+                        <small class="text-muted">Leave empty for no limit</small>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-plus-circle me-1"></i>Add Category
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

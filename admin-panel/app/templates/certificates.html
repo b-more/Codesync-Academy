@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Certificates - Admin{% endblock %}
+{% block page_title %}Certificates{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Stats Row -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <h3 class="mb-0 text-success">{{ certificates|length }}</h3>
+                    <small class="text-muted">Total Certificates</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <h3 class="mb-0 text-primary">{{ certificates|selectattr('grade_label', 'equalto', 'Distinction')|list|length }}</h3>
+                    <small class="text-muted">Distinctions</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <h3 class="mb-0 text-info">{{ certificates|selectattr('grade_label', 'equalto', 'Merit')|list|length }}</h3>
+                    <small class="text-muted">Merits</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <h3 class="mb-0 text-warning">{{ certificates|map(attribute='course_title')|unique|list|length }}</h3>
+                    <small class="text-muted">Courses</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Certificates Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-award me-2 text-success"></i>Issued Certificates</h5>
+            <div>
+                <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Search..." style="width: 250px;" onkeyup="filterTable()">
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if certificates %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="certsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Certificate No.</th>
+                            <th>Student</th>
+                            <th>Email</th>
+                            <th>Course</th>
+                            <th>Grade</th>
+                            <th>Classification</th>
+                            <th>Issue Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cert in certificates %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td><code>{{ cert.certificate_number }}</code></td>
+                            <td>
+                                <a href="{{ url_for('main.student_detail', student_id=cert.user_id) }}" class="text-decoration-none">
+                                    {{ cert.first_name }} {{ cert.last_name }}
+                                </a>
+                            </td>
+                            <td><small>{{ cert.email }}</small></td>
+                            <td><small>{{ cert.course_title }}</small></td>
+                            <td><strong>{{ "%.1f"|format(cert.final_grade) }}%</strong></td>
+                            <td>
+                                {% if cert.grade_label == 'Distinction' %}
+                                <span class="badge bg-success">Distinction</span>
+                                {% elif cert.grade_label == 'Merit' %}
+                                <span class="badge bg-primary">Merit</span>
+                                {% elif cert.grade_label == 'Credit' %}
+                                <span class="badge bg-info">Credit</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Pass</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ cert.issue_date }}</td>
+                            <td>
+                                <a href="{{ url_for('main.view_certificate', enrollment_id=cert.enrollment_id) }}" target="_blank" class="btn btn-outline-success btn-sm py-0 px-1" title="View Certificate">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('main.student_detail', student_id=cert.user_id) }}" class="btn btn-outline-primary btn-sm py-0 px-1" title="View Student">
+                                    <i class="bi bi-person"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-award display-4 text-muted"></i>
+                <p class="text-muted mt-2">No certificates have been issued yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+function filterTable() {
+    const input = document.getElementById('searchInput').value.toLowerCase();
+    const rows = document.querySelectorAll('#certsTable tbody tr');
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(input) ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

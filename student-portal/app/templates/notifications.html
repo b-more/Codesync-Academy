@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% block title %}Notifications - Student Portal{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="notifications-container">
+    <!-- Header -->
+    <div class="notifications-header">
+        <div class="notifications-header-info">
+            <h1><i class="bi bi-bell"></i> Notifications</h1>
+            <p>Stay updated with your learning progress</p>
+        </div>
+        <div class="notifications-actions">
+            {% if notifications %}
+            <button class="btn-cs btn-outline-cs" onclick="markAllRead()">
+                <i class="bi bi-check-all"></i> Mark All as Read
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Notifications List -->
+    <div class="notifications-card">
+        {% if notifications %}
+        <div class="notifications-list">
+            {% for notification in notifications %}
+            <div class="notification-row {% if not notification.is_read %}unread{% endif %}">
+                <div class="notification-indicator">
+                    {% if not notification.is_read %}
+                    <span class="unread-dot"></span>
+                    {% endif %}
+                </div>
+                <div class="notification-icon-wrapper">
+                    {% if 'course' in notification.title|lower or 'enroll' in notification.title|lower %}
+                    <i class="bi bi-mortarboard"></i>
+                    {% elif 'certificate' in notification.title|lower %}
+                    <i class="bi bi-award"></i>
+                    {% elif 'payment' in notification.title|lower %}
+                    <i class="bi bi-credit-card"></i>
+                    {% else %}
+                    <i class="bi bi-bell"></i>
+                    {% endif %}
+                </div>
+                <div class="notification-body">
+                    <div class="notification-header">
+                        <h4>{{ notification.title }}</h4>
+                        <span class="notification-date">
+                            <i class="bi bi-clock"></i> {{ notification.created_at[:10] }}
+                        </span>
+                    </div>
+                    <p class="notification-message">{{ notification.message }}</p>
+                    {% if notification.link %}
+                    <a href="{{ notification.link }}" class="notification-link">
+                        View Details <i class="bi bi-arrow-right"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-notifications">
+            <div class="empty-icon">
+                <i class="bi bi-bell-slash"></i>
+            </div>
+            <h3>No Notifications</h3>
+            <p>You're all caught up! Check back later for updates on your courses.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.notifications-container {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+/* Header */
+.notifications-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+}
+.notifications-header-info h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 0.25rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.notifications-header-info h1 i {
+    color: var(--primary);
+}
+.notifications-header-info p {
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+/* Notifications Card */
+.notifications-card {
+    background: var(--card-bg);
+    border-radius: 1rem;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+}
+
+/* Notifications List */
+.notifications-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.notification-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.2s;
+}
+.notification-row:last-child {
+    border-bottom: none;
+}
+.notification-row:hover {
+    background: var(--bg-secondary);
+}
+.notification-row.unread {
+    background: rgba(20, 184, 166, 0.04);
+}
+.notification-row.unread:hover {
+    background: rgba(20, 184, 166, 0.08);
+}
+
+.notification-indicator {
+    width: 8px;
+    flex-shrink: 0;
+    padding-top: 0.5rem;
+}
+.unread-dot {
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--primary);
+    animation: pulse 2s infinite;
+}
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.notification-icon-wrapper {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--primary-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.notification-icon-wrapper i {
+    font-size: 1.25rem;
+    color: var(--primary);
+}
+
+.notification-body {
+    flex: 1;
+    min-width: 0;
+}
+.notification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+    gap: 1rem;
+}
+.notification-header h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+}
+.notification-date {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+}
+.notification-message {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    margin: 0;
+    line-height: 1.5;
+}
+.notification-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--primary);
+    text-decoration: none;
+    transition: gap 0.2s;
+}
+.notification-link:hover {
+    gap: 0.625rem;
+    text-decoration: underline;
+}
+
+/* Empty State */
+.empty-notifications {
+    text-align: center;
+    padding: 4rem 2rem;
+}
+.empty-notifications .empty-icon {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: var(--primary-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+}
+.empty-notifications .empty-icon i {
+    font-size: 2.5rem;
+    color: var(--primary);
+}
+.empty-notifications h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+.empty-notifications p {
+    color: var(--text-secondary);
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+@media (max-width: 768px) {
+    .notifications-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    .notification-row {
+        padding: 1.25rem;
+    }
+    .notification-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+    .notification-indicator {
+        display: none;
+    }
+}
+</style>
+
+<script>
+function markAllRead() {
+    // This would call an API endpoint to mark all as read
+    document.querySelectorAll('.notification-row.unread').forEach(row => {
+        row.classList.remove('unread');
+    });
+    document.querySelectorAll('.unread-dot').forEach(dot => {
+        dot.remove();
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}Applicant: {{ applicant.first_name }} {{ applicant.last_name }}{% endblock %}
+{% block page_title %}Applicant Details{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('main.applicants_list') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Applicants
+    </a>
+</div>
+
+<div class="row">
+    <!-- Main Profile Card -->
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px; font-size: 1.5rem;">
+                        {{ (applicant.first_name or 'A')[0] }}{{ (applicant.last_name or '')[0] }}
+                    </div>
+                    <div>
+                        <h5 class="mb-1">{{ applicant.first_name or '' }} {{ applicant.last_name or '' }}</h5>
+                        <p class="text-muted mb-0">{{ applicant.current_occupation or 'Occupation not specified' }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-muted mb-3"><i class="bi bi-person me-2"></i>Personal Information</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <td class="text-muted" style="width: 40%;">Email</td>
+                                <td><a href="mailto:{{ applicant.email }}">{{ applicant.email }}</a></td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Phone</td>
+                                <td>{{ applicant.phone or 'Not provided' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Gender</td>
+                                <td>{{ applicant.gender or 'Not specified' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Date of Birth</td>
+                                <td>{{ applicant.date_of_birth or 'Not provided' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">NRC Number</td>
+                                <td>{{ applicant.nrc_number or 'Not provided' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">City</td>
+                                <td>{{ applicant.city or 'Not provided' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Address</td>
+                                <td>{{ applicant.address or 'Not provided' }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted mb-3"><i class="bi bi-briefcase me-2"></i>Professional Information</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <td class="text-muted" style="width: 40%;">Occupation</td>
+                                <td>{{ applicant.current_occupation or 'Not specified' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Experience</td>
+                                <td>{{ applicant.years_of_experience or 0 }} years</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Qualification</td>
+                                <td>{{ applicant.highest_qualification or 'Not specified' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">LinkedIn</td>
+                                <td>
+                                    {% if applicant.linkedin_url %}
+                                    <a href="{{ applicant.linkedin_url }}" target="_blank">View Profile</a>
+                                    {% else %}
+                                    Not provided
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                {% if applicant.skills_summary %}
+                <hr>
+                <h6 class="text-muted mb-3"><i class="bi bi-lightbulb me-2"></i>Skills Summary</h6>
+                <p>{{ applicant.skills_summary }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Applications Card -->
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="bi bi-briefcase me-2"></i>Job Applications ({{ applications|length }})</h6>
+            </div>
+            <div class="card-body p-0">
+                {% if applications %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Position</th>
+                                <th>Applied Date</th>
+                                <th>Status</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for app in applications %}
+                            <tr>
+                                <td>
+                                    <strong>{{ app.position.title if app.position else 'Unknown Position' }}</strong>
+                                    <br><small class="text-muted">{{ app.position.department if app.position else '' }}</small>
+                                </td>
+                                <td>{{ app.created_at[:10] if app.created_at else 'N/A' }}</td>
+                                <td>
+                                    {% set status_colors = {
+                                        'pending': 'warning',
+                                        'reviewing': 'info',
+                                        'shortlisted': 'primary',
+                                        'interviewed': 'secondary',
+                                        'offered': 'success',
+                                        'rejected': 'danger',
+                                        'withdrawn': 'dark'
+                                    } %}
+                                    <span class="badge bg-{{ status_colors.get(app.status, 'secondary') }}">
+                                        {{ app.status|title }}
+                                    </span>
+                                </td>
+                                <td>{{ app.admin_notes or '-' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-inbox text-muted" style="font-size: 2rem;"></i>
+                    <p class="text-muted mt-2 mb-0">No applications submitted yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Documents Sidebar -->
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="bi bi-folder me-2"></i>Documents</h6>
+            </div>
+            <div class="card-body">
+                <!-- CV -->
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded bg-{{ 'success' if applicant.cv_url else 'secondary' }} bg-opacity-10 p-2 me-3">
+                            <i class="bi bi-file-earmark-text text-{{ 'success' if applicant.cv_url else 'secondary' }}"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">CV / Resume</div>
+                            <small class="text-{{ 'success' if applicant.cv_url else 'muted' }}">
+                                {{ 'Uploaded' if applicant.cv_url else 'Not uploaded' }}
+                            </small>
+                        </div>
+                    </div>
+                    {% if applicant.cv_url %}
+                    <a href="{{ applicant.cv_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-download"></i>
+                    </a>
+                    {% endif %}
+                </div>
+
+                <!-- NRC -->
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded bg-{{ 'success' if applicant.nrc_document_url else 'secondary' }} bg-opacity-10 p-2 me-3">
+                            <i class="bi bi-card-text text-{{ 'success' if applicant.nrc_document_url else 'secondary' }}"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">NRC Copy</div>
+                            <small class="text-{{ 'success' if applicant.nrc_document_url else 'muted' }}">
+                                {{ 'Uploaded' if applicant.nrc_document_url else 'Not uploaded' }}
+                            </small>
+                        </div>
+                    </div>
+                    {% if applicant.nrc_document_url %}
+                    <a href="{{ applicant.nrc_document_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-download"></i>
+                    </a>
+                    {% endif %}
+                </div>
+
+                <!-- Grade 12 -->
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded bg-{{ 'success' if applicant.grade12_results_url else 'secondary' }} bg-opacity-10 p-2 me-3">
+                            <i class="bi bi-award text-{{ 'success' if applicant.grade12_results_url else 'secondary' }}"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">Grade 12 Results</div>
+                            <small class="text-{{ 'success' if applicant.grade12_results_url else 'muted' }}">
+                                {{ 'Uploaded' if applicant.grade12_results_url else 'Not uploaded' }}
+                            </small>
+                        </div>
+                    </div>
+                    {% if applicant.grade12_results_url %}
+                    <a href="{{ applicant.grade12_results_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-download"></i>
+                    </a>
+                    {% endif %}
+                </div>
+
+                <!-- Qualifications -->
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded bg-{{ 'success' if applicant.qualification_url else 'secondary' }} bg-opacity-10 p-2 me-3">
+                            <i class="bi bi-mortarboard text-{{ 'success' if applicant.qualification_url else 'secondary' }}"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">Qualifications</div>
+                            <small class="text-{{ 'success' if applicant.qualification_url else 'muted' }}">
+                                {{ 'Uploaded' if applicant.qualification_url else 'Not uploaded' }}
+                            </small>
+                        </div>
+                    </div>
+                    {% if applicant.qualification_url %}
+                    <a href="{{ applicant.qualification_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-download"></i>
+                    </a>
+                    {% endif %}
+                </div>
+
+                <!-- Cover Letter -->
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded bg-{{ 'success' if applicant.cover_letter_url else 'secondary' }} bg-opacity-10 p-2 me-3">
+                            <i class="bi bi-envelope-paper text-{{ 'success' if applicant.cover_letter_url else 'secondary' }}"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">Cover Letter</div>
+                            <small class="text-{{ 'success' if applicant.cover_letter_url else 'muted' }}">
+                                {{ 'Uploaded' if applicant.cover_letter_url else 'Not uploaded' }}
+                            </small>
+                        </div>
+                    </div>
+                    {% if applicant.cover_letter_url %}
+                    <a href="{{ applicant.cover_letter_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-download"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="bi bi-lightning me-2"></i>Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <a href="mailto:{{ applicant.email }}" class="btn btn-outline-primary w-100 mb-2">
+                    <i class="bi bi-envelope me-2"></i>Send Email
+                </a>
+                {% if applicant.phone %}
+                <a href="tel:{{ applicant.phone }}" class="btn btn-outline-success w-100 mb-2">
+                    <i class="bi bi-telephone me-2"></i>Call Applicant
+                </a>
+                <a href="https://wa.me/{{ applicant.phone|replace('+', '')|replace(' ', '') }}" target="_blank" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-whatsapp me-2"></i>WhatsApp
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Registration Info -->
+        <div class="card mt-4">
+            <div class="card-body">
+                <small class="text-muted">
+                    <i class="bi bi-calendar me-1"></i> Registered: {{ applicant.created_at[:10] if applicant.created_at else 'Unknown' }}
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

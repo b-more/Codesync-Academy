@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Admin Panel{% endblock %} - CodeSync Academy</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a2744'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='18' font-weight='bold' fill='white' text-anchor='middle'%3ECS%3C/text%3E%3C/svg%3E">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-dark: #1a2744;
+            --sidebar-width: 260px;
+        }
+
+        body { min-height: 100vh; background-color: #f8fafc; }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--primary-dark);
+            min-height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .sidebar-brand {
+            padding: 1.5rem;
+            color: white;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar-nav { padding: 1rem 0; }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1.5rem;
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+        }
+
+        .sidebar-link:hover, .sidebar-link.active {
+            color: white;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .sidebar-link i { margin-right: 0.75rem; }
+
+        /* Collapsible menu styles */
+        .sidebar-menu-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 1.5rem;
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .sidebar-menu-toggle:hover, .sidebar-menu-toggle.active {
+            color: white;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .sidebar-menu-toggle .menu-icon { margin-right: 0.75rem; }
+
+        .sidebar-menu-toggle .toggle-icon {
+            transition: transform 0.3s ease;
+            font-size: 0.75rem;
+        }
+
+        .sidebar-menu-toggle[aria-expanded="true"] .toggle-icon {
+            transform: rotate(90deg);
+        }
+
+        .sidebar-submenu {
+            background: rgba(0,0,0,0.15);
+            padding: 0;
+            list-style: none;
+            margin: 0;
+        }
+
+        .sidebar-submenu .sidebar-link {
+            padding: 0.6rem 1.5rem 0.6rem 3rem;
+            font-size: 0.875rem;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-submenu .sidebar-link:hover {
+            border-left-color: rgba(255,255,255,0.5);
+        }
+
+        .sidebar-submenu .sidebar-link.active {
+            border-left-color: #fff;
+            background: rgba(255,255,255,0.08);
+        }
+
+        .sidebar-submenu .sidebar-link i {
+            font-size: 0.8rem;
+            width: 20px;
+        }
+
+        .menu-badge {
+            font-size: 0.65rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 10px;
+            margin-left: auto;
+            margin-right: 0.5rem;
+        }
+
+        .main-content { margin-left: var(--sidebar-width); min-height: 100vh; }
+
+        .top-navbar {
+            background: white;
+            padding: 1rem 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+
+        .content-area { padding: 1.5rem; }
+        .card { border: none; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .stat-card { border-left: 4px solid; }
+        .stat-card.primary { border-left-color: #2563eb; }
+        .stat-card.success { border-left-color: #10b981; }
+        .stat-card.warning { border-left-color: #f59e0b; }
+        .stat-card.info { border-left-color: #06b6d4; }
+
+        @media (max-width: 991px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.show { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+    {% if session.get('access_token') %}
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <i class="bi bi-code-square me-2"></i>Admin Panel
+        </div>
+        <div class="sidebar-nav">
+            <a href="{{ url_for('main.dashboard') }}" class="sidebar-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+                <i class="bi bi-speedometer2"></i> Dashboard
+            </a>
+            <a href="{{ url_for('main.users') }}" class="sidebar-link {% if request.endpoint == 'main.users' %}active{% endif %}">
+                <i class="bi bi-people"></i> Users
+            </a>
+            <a href="{{ url_for('main.students') }}" class="sidebar-link {% if 'student' in request.endpoint %}active{% endif %}">
+                <i class="bi bi-mortarboard"></i> Students
+            </a>
+            <a href="{{ url_for('main.instructors_list') }}" class="sidebar-link {% if 'instructor' in request.endpoint %}active{% endif %}">
+                <i class="bi bi-person-badge"></i> Instructors
+            </a>
+            <!-- Collapsible Careers Menu -->
+            <a class="sidebar-menu-toggle {% if 'career' in request.endpoint or 'position' in request.endpoint or 'applicant' in request.endpoint or 'job_application' in request.endpoint %}active{% endif %}"
+               data-bs-toggle="collapse" href="#careersSubmenu" role="button"
+               aria-expanded="{% if 'career' in request.endpoint or 'position' in request.endpoint or 'applicant' in request.endpoint or 'job_application' in request.endpoint %}true{% else %}false{% endif %}">
+                <span>
+                    <i class="bi bi-briefcase menu-icon"></i> Careers
+                </span>
+                <i class="bi bi-chevron-right toggle-icon"></i>
+            </a>
+            <div class="collapse {% if 'career' in request.endpoint or 'position' in request.endpoint or 'applicant' in request.endpoint or 'job_application' in request.endpoint %}show{% endif %}" id="careersSubmenu">
+                <ul class="sidebar-submenu">
+                    <li>
+                        <a href="{{ url_for('main.careers_list') }}" class="sidebar-link {% if request.endpoint == 'main.careers_list' %}active{% endif %}">
+                            <i class="bi bi-list-ul"></i> Positions
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('main.applicants_list') }}" class="sidebar-link {% if 'applicant' in request.endpoint %}active{% endif %}">
+                            <i class="bi bi-people"></i> Applicants
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('main.job_applications_list') }}" class="sidebar-link {% if request.endpoint == 'main.job_applications_list' %}active{% endif %}">
+                            <i class="bi bi-file-earmark-text"></i> Applications
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Collapsible Courses Menu -->
+            <a class="sidebar-menu-toggle {% if 'course' in request.endpoint or 'lesson' in request.endpoint or 'module' in request.endpoint or 'quiz' in request.endpoint or 'category' in request.endpoint %}active{% endif %}"
+               data-bs-toggle="collapse" href="#coursesSubmenu" role="button"
+               aria-expanded="{% if 'course' in request.endpoint or 'lesson' in request.endpoint or 'module' in request.endpoint or 'quiz' in request.endpoint or 'category' in request.endpoint %}true{% else %}false{% endif %}">
+                <span>
+                    <i class="bi bi-journal-richtext menu-icon"></i> Courses
+                </span>
+                <i class="bi bi-chevron-right toggle-icon"></i>
+            </a>
+            <div class="collapse {% if 'course' in request.endpoint or 'lesson' in request.endpoint or 'module' in request.endpoint or 'quiz' in request.endpoint or 'category' in request.endpoint %}show{% endif %}" id="coursesSubmenu">
+                <ul class="sidebar-submenu">
+                    <li>
+                        <a href="{{ url_for('main.courses') }}" class="sidebar-link {% if request.endpoint == 'main.courses' %}active{% endif %}">
+                            <i class="bi bi-collection"></i> All Courses
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('main.course_categories') }}" class="sidebar-link {% if request.endpoint == 'main.course_categories' %}active{% endif %}">
+                            <i class="bi bi-tags"></i> Categories
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('main.add_module') }}" class="sidebar-link {% if request.endpoint == 'main.add_module' %}active{% endif %}">
+                            <i class="bi bi-folder-plus"></i> Add Module
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('main.add_lesson') }}" class="sidebar-link {% if request.endpoint == 'main.add_lesson' %}active{% endif %}">
+                            <i class="bi bi-file-earmark-plus"></i> Add Lesson
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('main.add_quiz') }}" class="sidebar-link {% if request.endpoint == 'main.add_quiz' %}active{% endif %}">
+                            <i class="bi bi-patch-question"></i> Add Quiz
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('main.course_tests') }}" class="sidebar-link {% if request.endpoint == 'main.course_tests' %}active{% endif %}">
+                            <i class="bi bi-clipboard-check"></i> Course Tests
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('main.practical_exercises_list') }}" class="sidebar-link {% if 'exercise' in request.endpoint or 'submission' in request.endpoint %}active{% endif %}">
+                            <i class="bi bi-file-earmark-code"></i> Practical Exercises
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <a href="{{ url_for('main.applications') }}" class="sidebar-link {% if request.endpoint == 'main.applications' %}active{% endif %}">
+                <i class="bi bi-file-earmark-text"></i> Applications
+            </a>
+            <a href="{{ url_for('main.payments') }}" class="sidebar-link {% if request.endpoint == 'main.payments' %}active{% endif %}">
+                <i class="bi bi-credit-card"></i> Payments
+            </a>
+            <a href="{{ url_for('main.fee_collection') }}" class="sidebar-link {% if 'fee' in request.endpoint %}active{% endif %}">
+                <i class="bi bi-cash-coin"></i> Fee Collection
+            </a>
+            <a href="{{ url_for('main.expenses') }}" class="sidebar-link {% if 'expense' in request.endpoint %}active{% endif %}">
+                <i class="bi bi-wallet2"></i> Expenses
+            </a>
+            <a href="{{ url_for('main.certificates') }}" class="sidebar-link {% if 'certificate' in request.endpoint %}active{% endif %}">
+                <i class="bi bi-award"></i> Certificates
+            </a>
+            <a href="{{ url_for('main.reports') }}" class="sidebar-link {% if request.endpoint == 'main.reports' %}active{% endif %}">
+                <i class="bi bi-bar-chart"></i> Reports
+            </a>
+            <hr class="border-secondary mx-3">
+            <a href="{{ url_for('main.settings') }}" class="sidebar-link {% if request.endpoint == 'main.settings' %}active{% endif %}">
+                <i class="bi bi-gear"></i> Settings
+            </a>
+            <a href="{{ url_for('main.logout') }}" class="sidebar-link text-danger">
+                <i class="bi bi-box-arrow-right"></i> Logout
+            </a>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="top-navbar d-flex justify-content-between align-items-center">
+            <button class="btn btn-link d-lg-none" onclick="document.getElementById('sidebar').classList.toggle('show')">
+                <i class="bi bi-list fs-4"></i>
+            </button>
+            <h5 class="mb-0">{% block page_title %}{% endblock %}</h5>
+            <span class="text-muted">{{ session.get('user', {}).get('first_name', 'Admin') }}</span>
+        </div>
+
+        <div class="content-area">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+    {% else %}
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="mt-3">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }}">{{ message }}</div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        {% block auth_content %}{% endblock %}
+    </div>
+    {% endif %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+        <div id="toastNotification" class="toast" role="alert">
+            <div class="toast-header">
+                <i class="bi bi-bell me-2" id="toastIcon"></i>
+                <strong class="me-auto" id="toastTitle">Notification</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body" id="toastMessage"></div>
+        </div>
+    </div>
+
+    <script>
+    // Toast notification utility
+    function showToast(message, type = 'info', title = 'Notification') {
+        const toast = document.getElementById('toastNotification');
+        const toastTitle = document.getElementById('toastTitle');
+        const toastMessage = document.getElementById('toastMessage');
+        const toastIcon = document.getElementById('toastIcon');
+
+        toastTitle.textContent = title;
+        toastMessage.textContent = message;
+
+        // Update icon and colors based on type
+        toast.className = 'toast';
+        toastIcon.className = 'bi me-2';
+
+        switch(type) {
+            case 'success':
+                toastIcon.classList.add('bi-check-circle-fill', 'text-success');
+                break;
+            case 'error':
+                toastIcon.classList.add('bi-x-circle-fill', 'text-danger');
+                break;
+            case 'warning':
+                toastIcon.classList.add('bi-exclamation-triangle-fill', 'text-warning');
+                break;
+            default:
+                toastIcon.classList.add('bi-info-circle-fill', 'text-info');
+        }
+
+        const bsToast = new bootstrap.Toast(toast, { delay: 4000 });
+        bsToast.show();
+    }
+
+    // AJAX form submission utility
+    function submitFormAjax(form, successCallback, errorCallback) {
+        const formData = new FormData(form);
+        const submitBtn = form.querySelector('[type="submit"]');
+        const originalText = submitBtn ? submitBtn.innerHTML : '';
+
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Processing...';
+        }
+
+        fetch(form.action, {
+            method: form.method || 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) throw new Error('Request failed');
+            return response.json();
+        })
+        .then(data => {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
+            if (successCallback) successCallback(data);
+        })
+        .catch(error => {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
+            if (errorCallback) errorCallback(error);
+        });
+    }
+
+    // File upload with progress
+    function uploadFileWithProgress(url, file, progressCallback, successCallback, errorCallback) {
+        const xhr = new XMLHttpRequest();
+        const formData = new FormData();
+        formData.append('file', file);
+
+        xhr.upload.addEventListener('progress', (e) => {
+            if (e.lengthComputable && progressCallback) {
+                const percent = Math.round((e.loaded / e.total) * 100);
+                progressCallback(percent);
+            }
+        });
+
+        xhr.addEventListener('load', () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+                try {
+                    const data = JSON.parse(xhr.responseText);
+                    if (successCallback) successCallback(data);
+                } catch (e) {
+                    if (successCallback) successCallback(xhr.responseText);
+                }
+            } else {
+                if (errorCallback) errorCallback(xhr.statusText);
+            }
+        });
+
+        xhr.addEventListener('error', () => {
+            if (errorCallback) errorCallback('Upload failed');
+        });
+
+        xhr.open('POST', url);
+        xhr.send(formData);
+
+        return xhr;
+    }
+
+    // Confirmation dialog utility
+    function confirmAction(message, callback) {
+        if (confirm(message)) {
+            callback();
+        }
+    }
+    </script>
+</body>
+</html>

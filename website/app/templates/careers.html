@@ -1,0 +1,514 @@
+{% extends "base.html" %}
+
+{% block title %}Careers - Join Our Team at CodeSync Academy{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ═══════════════════════════════════════════════════════════════
+       CAREERS PAGE
+    ═══════════════════════════════════════════════════════════════ */
+
+    .careers-hero {
+        position: relative;
+        padding: 160px 0 100px;
+        background: var(--gradient-hero);
+        overflow: hidden;
+    }
+
+    .careers-hero::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+            radial-gradient(circle at 30% 70%, rgba(20, 184, 166, 0.15) 0%, transparent 50%),
+            radial-gradient(circle at 70% 30%, rgba(245, 158, 11, 0.1) 0%, transparent 40%);
+    }
+
+    .careers-hero-content {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        max-width: 750px;
+        margin: 0 auto;
+    }
+
+    .careers-hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(20, 184, 166, 0.15);
+        border: 1px solid rgba(20, 184, 166, 0.3);
+        padding: 10px 24px;
+        border-radius: 50px;
+        color: var(--cs-teal-300);
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 24px;
+    }
+
+    .careers-hero h1 {
+        font-size: clamp(2.5rem, 5vw, 3.5rem);
+        font-weight: 800;
+        color: white;
+        margin-bottom: 20px;
+        line-height: 1.2;
+    }
+
+    .careers-hero p {
+        font-size: 1.2rem;
+        color: var(--cs-slate-300);
+        line-height: 1.7;
+    }
+
+    /* Why Join Us Section */
+    .why-join {
+        padding: 80px 0;
+        background: white;
+    }
+
+    .why-join-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 32px;
+        margin-top: 48px;
+    }
+
+    @media (max-width: 991px) {
+        .why-join-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 575px) {
+        .why-join-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .why-join-card {
+        text-align: center;
+        padding: 32px 24px;
+        background: var(--cs-slate-50);
+        border-radius: 20px;
+        transition: all 0.3s ease;
+    }
+
+    .why-join-card:hover {
+        background: white;
+        box-shadow: var(--shadow-lg);
+        transform: translateY(-8px);
+    }
+
+    .why-join-icon {
+        width: 72px;
+        height: 72px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--gradient-teal);
+        border-radius: 20px;
+        margin: 0 auto 20px;
+        font-size: 2rem;
+        color: white;
+    }
+
+    .why-join-card h4 {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        margin-bottom: 10px;
+    }
+
+    .why-join-card p {
+        font-size: 0.9rem;
+        color: var(--cs-slate-500);
+        margin: 0;
+        line-height: 1.6;
+    }
+
+    /* Open Positions Section */
+    .positions-section {
+        padding: 80px 0;
+        background: var(--cs-slate-50);
+    }
+
+    .positions-list {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .position-card {
+        background: white;
+        border-radius: 20px;
+        border: 1px solid var(--cs-slate-200);
+        padding: 32px;
+        margin-bottom: 24px;
+        transition: all 0.3s ease;
+    }
+
+    .position-card:hover {
+        border-color: var(--cs-teal-300);
+        box-shadow: var(--shadow-lg);
+        transform: translateX(8px);
+    }
+
+    .position-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 20px;
+        margin-bottom: 16px;
+    }
+
+    @media (max-width: 575px) {
+        .position-header {
+            flex-direction: column;
+        }
+    }
+
+    .position-title {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        margin-bottom: 8px;
+    }
+
+    .position-department {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        background: var(--cs-teal-100);
+        color: var(--cs-teal-700);
+        border-radius: 8px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .position-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        margin-bottom: 16px;
+    }
+
+    .position-meta-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--cs-slate-500);
+        font-size: 0.9rem;
+    }
+
+    .position-meta-item i {
+        color: var(--cs-teal-500);
+    }
+
+    .position-description {
+        color: var(--cs-slate-600);
+        font-size: 0.95rem;
+        line-height: 1.7;
+        margin-bottom: 20px;
+    }
+
+    .position-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .position-tag {
+        padding: 6px 14px;
+        background: var(--cs-slate-100);
+        border-radius: 8px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--cs-slate-600);
+    }
+
+    .position-apply-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 28px;
+        background: var(--cs-slate-900);
+        color: white;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+    }
+
+    .position-apply-btn:hover {
+        background: var(--cs-teal-600);
+        color: white;
+        transform: translateX(4px);
+    }
+
+    /* No Positions State */
+    .no-positions {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 24px;
+        border: 2px dashed var(--cs-slate-200);
+    }
+
+    .no-positions-icon {
+        width: 100px;
+        height: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--cs-slate-100);
+        border-radius: 50%;
+        margin: 0 auto 24px;
+        font-size: 3rem;
+        color: var(--cs-slate-400);
+    }
+
+    .no-positions h3 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--cs-slate-800);
+        margin-bottom: 12px;
+    }
+
+    .no-positions p {
+        font-size: 1rem;
+        color: var(--cs-slate-500);
+        max-width: 400px;
+        margin: 0 auto 24px;
+    }
+
+    /* Submit CV Section */
+    .submit-cv {
+        padding: 80px 0;
+        background: white;
+    }
+
+    .submit-cv-card {
+        background: var(--gradient-hero);
+        border-radius: 32px;
+        padding: 60px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .submit-cv-card::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 50% 50%, rgba(20, 184, 166, 0.2) 0%, transparent 60%);
+    }
+
+    .submit-cv-content {
+        position: relative;
+        z-index: 2;
+    }
+
+    .submit-cv-card h2 {
+        font-size: 2rem;
+        font-weight: 800;
+        color: white;
+        margin-bottom: 16px;
+    }
+
+    .submit-cv-card p {
+        font-size: 1.1rem;
+        color: var(--cs-slate-300);
+        margin-bottom: 32px;
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .submit-cv-email {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 32px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 16px;
+        color: white;
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 24px;
+    }
+
+    .submit-cv-email i {
+        font-size: 1.3rem;
+        color: var(--cs-teal-300);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="careers-hero">
+    <div class="container">
+        <div class="careers-hero-content">
+            <div class="careers-hero-badge">
+                <i class="bi bi-briefcase-fill"></i>
+                Join Our Growing Team
+            </div>
+            <h1>Build Your <span class="text-gradient">Career</span> With Us</h1>
+            <p>Be part of Zambia's leading tech education institution. We're looking for passionate individuals who want to make a difference in the lives of aspiring tech professionals.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Why Join Us -->
+<section class="why-join">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-label">
+                <i class="bi bi-star-fill"></i>
+                Why CodeSync Academy
+            </span>
+            <h2 class="section-title">Why Work With Us</h2>
+            <p class="section-subtitle">Join a team that's passionate about transforming lives through technology education</p>
+        </div>
+
+        <div class="why-join-grid">
+            <div class="why-join-card">
+                <div class="why-join-icon">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </div>
+                <h4>Growth Opportunities</h4>
+                <p>Continuous learning and career advancement in a rapidly growing organization</p>
+            </div>
+            <div class="why-join-card">
+                <div class="why-join-icon" style="background: var(--gradient-gold);">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+                <h4>Amazing Team</h4>
+                <p>Work alongside talented, passionate professionals who love what they do</p>
+            </div>
+            <div class="why-join-card">
+                <div class="why-join-icon" style="background: linear-gradient(135deg, #7c3aed, #a78bfa);">
+                    <i class="bi bi-lightbulb-fill"></i>
+                </div>
+                <h4>Make an Impact</h4>
+                <p>Help shape the future of tech education in Zambia and transform lives</p>
+            </div>
+            <div class="why-join-card">
+                <div class="why-join-icon" style="background: linear-gradient(135deg, #059669, #10b981);">
+                    <i class="bi bi-laptop"></i>
+                </div>
+                <h4>Modern Environment</h4>
+                <p>State-of-the-art facilities and tools to help you do your best work</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Open Positions -->
+<section class="positions-section">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-label">
+                <i class="bi bi-briefcase-fill"></i>
+                Open Positions
+            </span>
+            <h2 class="section-title">Current Opportunities</h2>
+            <p class="section-subtitle">Explore our open positions and find where you can make your mark</p>
+        </div>
+
+        <div class="positions-list">
+            {% if positions %}
+                {% for position in positions %}
+                <div class="position-card">
+                    <div class="position-header">
+                        <div>
+                            <h3 class="position-title">{{ position.title }}</h3>
+                            <span class="position-department">
+                                <i class="bi bi-building"></i>
+                                {{ position.department }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="position-meta">
+                        <div class="position-meta-item">
+                            <i class="bi bi-geo-alt-fill"></i>
+                            <span>{{ position.location }}</span>
+                        </div>
+                        <div class="position-meta-item">
+                            <i class="bi bi-clock-fill"></i>
+                            <span>{{ position.type }}</span>
+                        </div>
+                        {% if position.experience %}
+                        <div class="position-meta-item">
+                            <i class="bi bi-briefcase-fill"></i>
+                            <span>{{ position.experience }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <p class="position-description">{{ position.description }}</p>
+                    {% if position.skills %}
+                    <div class="position-tags">
+                        {% for skill in position.skills %}
+                        <span class="position-tag">{{ skill }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if applicant_token %}
+                    <form action="{{ url_for('main.apply_for_job', position_id=position.id) }}" method="POST" style="display: inline;">
+                        <button type="submit" class="position-apply-btn">
+                            Apply Now <i class="bi bi-arrow-right"></i>
+                        </button>
+                    </form>
+                    {% else %}
+                    <a href="{{ url_for('main.applicant_login') }}" class="position-apply-btn">
+                        Login to Apply <i class="bi bi-arrow-right"></i>
+                    </a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="no-positions">
+                <div class="no-positions-icon">
+                    <i class="bi bi-briefcase"></i>
+                </div>
+                <h3>No Open Positions Right Now</h3>
+                <p>We don't have any open positions at the moment, but we're always looking for talented people. Create a profile to be notified of future opportunities.</p>
+                <a href="{{ url_for('main.applicant_register') }}" class="btn-cs btn-primary-cs">
+                    <i class="bi bi-person-plus"></i>
+                    Create Applicant Profile
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Submit CV Section -->
+<section class="submit-cv">
+    <div class="container">
+        <div class="submit-cv-card">
+            <div class="submit-cv-content">
+                <h2>Don't See a Perfect Fit?</h2>
+                <p>We're always interested in meeting talented individuals. Send us your CV and tell us how you'd like to contribute to our mission of transforming tech education in Zambia.</p>
+                <div class="submit-cv-email">
+                    <i class="bi bi-envelope-fill"></i>
+                    careers@codesync.co.zm
+                </div>
+                <div class="d-flex gap-3 justify-content-center flex-wrap">
+                    <a href="mailto:careers@codesync.co.zm?subject=General Application - CV Submission" class="btn-cs btn-gold-cs">
+                        <i class="bi bi-send"></i>
+                        Send Your CV
+                    </a>
+                    <a href="https://wa.me/260770701517?text=Hi%2C%20I'm%20interested%20in%20career%20opportunities%20at%20CodeSync%20Academy." class="btn-cs btn-secondary-cs">
+                        <i class="bi bi-whatsapp"></i>
+                        WhatsApp Us
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

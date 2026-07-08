@@ -1,0 +1,618 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }} - Student Portal{% endblock %}
+{% block page_title %}{{ quiz.title }}{% endblock %}
+
+{% block content %}
+<div class="quiz-container">
+    <!-- Quiz Header -->
+    <div class="quiz-header">
+        <a href="{{ url_for('main.dashboard') }}" class="back-link">
+            <i class="bi bi-arrow-left"></i> Back to Dashboard
+        </a>
+        <h1>{{ quiz.title }}</h1>
+        {% if quiz.description %}
+        <p class="quiz-description">{{ quiz.description }}</p>
+        {% endif %}
+    </div>
+
+    <!-- Quiz Info Card -->
+    <div class="quiz-info-card">
+        <div class="info-item">
+            <i class="bi bi-list-check"></i>
+            <span>{{ quiz.questions|length }} Questions</span>
+        </div>
+        {% if quiz.time_limit_minutes %}
+        <div class="info-item timer-info">
+            <i class="bi bi-clock"></i>
+            <span id="timer-display">{{ quiz.time_limit_minutes }}:00</span>
+        </div>
+        {% endif %}
+        <div class="info-item">
+            <i class="bi bi-trophy"></i>
+            <span>{{ quiz.passing_score }}% to pass</span>
+        </div>
+        <div class="info-item">
+            <i class="bi bi-arrow-repeat"></i>
+            <span>{{ quiz.max_attempts }} attempts</span>
+        </div>
+    </div>
+
+    <!-- Timer Warning Banner (hidden by default) -->
+    {% if quiz.time_limit_minutes %}
+    <div id="timer-warning" class="timer-warning hidden">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span id="warning-text">Less than 1 minute remaining!</span>
+    </div>
+    {% endif %}
+
+    <!-- Quiz Form -->
+    <form method="POST" id="quizForm" class="quiz-form">
+        {% for question in quiz.questions %}
+        <div class="question-card" data-question="{{ loop.index }}">
+            <div class="question-header">
+                <span class="question-number">Q{{ loop.index }}</span>
+                <span class="question-points">{{ question.points|default(10) }} pts</span>
+            </div>
+            <h3 class="question-text">{{ question.question_text }}</h3>
+
+            <div class="options-list">
+                {% if question.question_type == 'multiple_choice' %}
+                    {% for option in question.options %}
+                    <label class="option-item">
+                        <input type="radio" name="q_{{ question.id }}" value="{{ option.id }}" required>
+                        <span class="option-marker"></span>
+                        <span class="option-text">{{ option.text }}</span>
+                    </label>
+                    {% endfor %}
+                {% elif question.question_type == 'true_false' %}
+                    <label class="option-item">
+                        <input type="radio" name="q_{{ question.id }}" value="true" required>
+                        <span class="option-marker"></span>
+                        <span class="option-text">True</span>
+                    </label>
+                    <label class="option-item">
+                        <input type="radio" name="q_{{ question.id }}" value="false" required>
+                        <span class="option-marker"></span>
+                        <span class="option-text">False</span>
+                    </label>
+                {% else %}
+                    <input type="text" name="q_{{ question.id }}" class="text-answer" placeholder="Type your answer..." required>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+
+        <div class="quiz-actions">
+            <button type="submit" class="btn-submit" id="submitBtn">
+                <i class="bi bi-send-fill"></i> Submit Quiz
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Auto-submit Confirmation Modal -->
+<div id="autoSubmitModal" class="modal hidden">
+    <div class="modal-content">
+        <div class="modal-icon">
+            <i class="bi bi-clock-history"></i>
+        </div>
+        <h2>Time's Up!</h2>
+        <p>Your time has expired. The quiz will be submitted automatically with your current answers.</p>
+        <div class="modal-countdown">
+            <span>Submitting in </span>
+            <span id="autoSubmitCountdown">3</span>
+            <span> seconds...</span>
+        </div>
+    </div>
+</div>
+
+<style>
+.quiz-container {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.quiz-header {
+    margin-bottom: 1.5rem;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: #0d9488;
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 500;
+    margin-bottom: 0.75rem;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
+.quiz-header h1 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #0f172a;
+    margin: 0 0 0.5rem 0;
+}
+
+.quiz-description {
+    font-size: 0.85rem;
+    color: #64748b;
+    margin: 0;
+}
+
+.quiz-info-card {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1rem;
+    background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%);
+    border: 1px solid #99f6e4;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.info-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    color: #0f766e;
+}
+
+.info-item i {
+    font-size: 1rem;
+    color: #0d9488;
+}
+
+.timer-info {
+    font-weight: 700;
+    font-size: 1rem;
+    background: #fff;
+    padding: 0.375rem 0.75rem;
+    border-radius: 6px;
+    border: 2px solid #0d9488;
+}
+
+.timer-info.warning {
+    background: #fef3c7;
+    border-color: #f59e0b;
+    color: #92400e;
+    animation: pulse 1s infinite;
+}
+
+.timer-info.warning i {
+    color: #f59e0b;
+}
+
+.timer-info.critical {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #dc2626;
+    animation: pulse 0.5s infinite;
+}
+
+.timer-info.critical i {
+    color: #dc2626;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+}
+
+.timer-warning {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    color: #92400e;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.timer-warning.critical {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #dc2626;
+}
+
+.timer-warning.hidden {
+    display: none;
+}
+
+.quiz-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.question-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 1.25rem;
+}
+
+.question-card.answered {
+    border-color: #0d9488;
+    box-shadow: 0 0 0 1px #0d9488;
+}
+
+.question-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.question-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+    color: #fff;
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.question-points {
+    font-size: 0.7rem;
+    color: #64748b;
+    background: #f1f5f9;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+}
+
+.question-text {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: #0f172a;
+    margin: 0 0 1rem 0;
+    line-height: 1.5;
+}
+
+.options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+}
+
+.option-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.option-item:hover {
+    background: #f0fdfa;
+    border-color: #99f6e4;
+}
+
+.option-item input[type="radio"] {
+    display: none;
+}
+
+.option-marker {
+    width: 20px;
+    height: 20px;
+    border: 2px solid #cbd5e1;
+    border-radius: 50%;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    position: relative;
+}
+
+.option-item input[type="radio"]:checked + .option-marker {
+    border-color: #0d9488;
+    background: #0d9488;
+}
+
+.option-item input[type="radio"]:checked + .option-marker::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 8px;
+    height: 8px;
+    background: #fff;
+    border-radius: 50%;
+}
+
+.option-item input[type="radio"]:checked ~ .option-text {
+    color: #0d9488;
+    font-weight: 500;
+}
+
+.option-text {
+    font-size: 0.85rem;
+    color: #334155;
+}
+
+.text-answer {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+}
+
+.text-answer:focus {
+    outline: none;
+    border-color: #0d9488;
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+}
+
+.quiz-actions {
+    display: flex;
+    justify-content: center;
+    padding-top: 1rem;
+}
+
+.btn-submit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.875rem 2rem;
+    background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(13, 148, 136, 0.3);
+}
+
+.btn-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.btn-submit i {
+    font-size: 1rem;
+}
+
+/* Modal Styles */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal.hidden {
+    display: none;
+}
+
+.modal-content {
+    background: #fff;
+    border-radius: 12px;
+    padding: 2rem;
+    text-align: center;
+    max-width: 400px;
+    width: 90%;
+    animation: modalSlideIn 0.3s ease;
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal-icon {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1rem;
+}
+
+.modal-icon i {
+    font-size: 2.5rem;
+    color: #dc2626;
+}
+
+.modal-content h2 {
+    font-size: 1.25rem;
+    color: #0f172a;
+    margin: 0 0 0.5rem 0;
+}
+
+.modal-content p {
+    font-size: 0.9rem;
+    color: #64748b;
+    margin: 0 0 1rem 0;
+}
+
+.modal-countdown {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #dc2626;
+}
+
+#autoSubmitCountdown {
+    font-size: 1.5rem;
+}
+
+@media (max-width: 600px) {
+    .quiz-info-card {
+        flex-direction: column;
+        gap: 0.5rem;
+        position: relative;
+    }
+
+    .question-card {
+        padding: 1rem;
+    }
+
+    .question-text {
+        font-size: 0.9rem;
+    }
+
+    .option-item {
+        padding: 0.625rem 0.75rem;
+    }
+
+    .option-text {
+        font-size: 0.8rem;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('quizForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const timerDisplay = document.getElementById('timer-display');
+    const timerInfo = document.querySelector('.timer-info');
+    const timerWarning = document.getElementById('timer-warning');
+    const warningText = document.getElementById('warning-text');
+    const autoSubmitModal = document.getElementById('autoSubmitModal');
+    const autoSubmitCountdown = document.getElementById('autoSubmitCountdown');
+
+    let isSubmitting = false;
+
+    {% if quiz.time_limit_minutes %}
+    // Timer functionality
+    let timeRemaining = {{ quiz.time_limit_minutes }} * 60; // Convert to seconds
+    let timerInterval;
+
+    function formatTime(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function updateTimer() {
+        if (timeRemaining <= 0) {
+            clearInterval(timerInterval);
+            showAutoSubmitModal();
+            return;
+        }
+
+        timeRemaining--;
+        timerDisplay.textContent = formatTime(timeRemaining);
+
+        // Warning states
+        if (timeRemaining <= 60) {
+            timerInfo.classList.add('critical');
+            timerInfo.classList.remove('warning');
+            if (timerWarning) {
+                timerWarning.classList.remove('hidden');
+                timerWarning.classList.add('critical');
+                warningText.textContent = `Only ${timeRemaining} seconds remaining!`;
+            }
+        } else if (timeRemaining <= 300) { // 5 minutes
+            timerInfo.classList.add('warning');
+            if (timerWarning) {
+                timerWarning.classList.remove('hidden');
+                warningText.textContent = `Less than ${Math.ceil(timeRemaining / 60)} minutes remaining!`;
+            }
+        }
+    }
+
+    function showAutoSubmitModal() {
+        if (isSubmitting) return;
+        isSubmitting = true;
+
+        autoSubmitModal.classList.remove('hidden');
+        submitBtn.disabled = true;
+
+        let countdown = 3;
+        const countdownInterval = setInterval(function() {
+            countdown--;
+            autoSubmitCountdown.textContent = countdown;
+
+            if (countdown <= 0) {
+                clearInterval(countdownInterval);
+                form.submit();
+            }
+        }, 1000);
+    }
+
+    // Start the timer
+    timerInterval = setInterval(updateTimer, 1000);
+    {% endif %}
+
+    // Track answered questions
+    const questionCards = document.querySelectorAll('.question-card');
+    questionCards.forEach(card => {
+        const inputs = card.querySelectorAll('input');
+        inputs.forEach(input => {
+            input.addEventListener('change', function() {
+                card.classList.add('answered');
+            });
+        });
+    });
+
+    // Form submission
+    form.addEventListener('submit', function(e) {
+        if (isSubmitting) {
+            return;
+        }
+
+        // Check if all questions are answered
+        const unansweredCount = document.querySelectorAll('.question-card:not(.answered)').length;
+        if (unansweredCount > 0) {
+            if (!confirm(`You have ${unansweredCount} unanswered question(s). Are you sure you want to submit?`)) {
+                e.preventDefault();
+                return;
+            }
+        }
+
+        isSubmitting = true;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Submitting...';
+
+        {% if quiz.time_limit_minutes %}
+        clearInterval(timerInterval);
+        {% endif %}
+    });
+});
+</script>
+{% endblock %}

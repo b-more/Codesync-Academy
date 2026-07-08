@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}About Us - CodeSync Academy{% endblock %}
+
+{% block content %}
+<div class="hero-section py-5">
+    <div class="container text-center">
+        <h1>About CodeSync Academy</h1>
+        <p class="lead">"Transforming Zambia's Digital Future"</p>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row align-items-center mb-5">
+        <div class="col-lg-6">
+            <h2 class="section-title">Our Story</h2>
+            <p class="lead">CodeSync Academy is Zambia's premier technology training institution, dedicated to empowering the next generation of tech professionals.</p>
+            <p>Founded with a vision to bridge the digital skills gap in Zambia, we provide world-class training in programming, web development, data science, cybersecurity, and more. Our mission is to equip students with practical, industry-relevant skills that prepare them for successful careers in the rapidly evolving tech landscape.</p>
+        </div>
+        <div class="col-lg-6">
+            <div class="bg-primary bg-opacity-10 rounded p-5 text-center">
+                <i class="bi bi-code-square display-1 text-primary"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex p-4 mb-3">
+                        <i class="bi bi-eye fs-1 text-primary"></i>
+                    </div>
+                    <h5>Our Vision</h5>
+                    <p class="text-muted">To be the leading technology academy in Zambia, producing skilled professionals who drive innovation and digital transformation.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex p-4 mb-3">
+                        <i class="bi bi-bullseye fs-1 text-primary"></i>
+                    </div>
+                    <h5>Our Mission</h5>
+                    <p class="text-muted">To provide accessible, high-quality technology education that empowers individuals to build successful careers and contribute to Zambia's digital economy.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex p-4 mb-3">
+                        <i class="bi bi-heart fs-1 text-primary"></i>
+                    </div>
+                    <h5>Our Values</h5>
+                    <p class="text-muted">Excellence, Innovation, Integrity, Collaboration, and Commitment to our students' success.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded shadow-sm p-5 mb-5">
+        <h2 class="section-title text-center">Why Choose Us?</h2>
+        <div class="row">
+            <div class="col-md-6">
+                <ul class="list-unstyled">
+                    <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Industry-experienced instructors</li>
+                    <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Hands-on, project-based learning</li>
+                    <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Up-to-date curriculum</li>
+                    <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Small class sizes for personalized attention</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <ul class="list-unstyled">
+                    <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Career support and job placement assistance</li>
+                    <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Flexible learning options</li>
+                    <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Recognized certificates</li>
+                    <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Strong industry partnerships</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center">
+        <h2 class="section-title">Ready to Start?</h2>
+        <p class="lead text-muted mb-4">Join thousands of students who have transformed their careers with CodeSync Academy.</p>
+        <a href="{{ url_for('main.courses') }}" class="btn btn-primary btn-lg">Explore Our Courses</a>
+    </div>
+</div>
+{% endblock %}

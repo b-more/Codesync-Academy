@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - Job Applicant Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-section {
+        padding: 140px 0 80px;
+        background: var(--cs-slate-50);
+        min-height: 100vh;
+    }
+
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 32px;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .dashboard-header h1 {
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--cs-slate-900);
+    }
+
+    .dashboard-nav {
+        display: flex;
+        gap: 12px;
+    }
+
+    .dashboard-nav a {
+        padding: 10px 20px;
+        background: white;
+        border: 2px solid var(--cs-slate-200);
+        border-radius: 10px;
+        color: var(--cs-slate-700);
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .dashboard-nav a:hover, .dashboard-nav a.active {
+        background: var(--cs-teal-500);
+        border-color: var(--cs-teal-500);
+        color: white;
+    }
+
+    .profile-card {
+        background: white;
+        border-radius: 20px;
+        padding: 32px;
+        border: 1px solid var(--cs-slate-200);
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .section-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--cs-slate-800);
+        margin-bottom: 20px;
+        padding-bottom: 12px;
+        border-bottom: 2px solid var(--cs-teal-500);
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    @media (max-width: 575px) {
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-label {
+        display: block;
+        font-weight: 600;
+        color: var(--cs-slate-700);
+        margin-bottom: 8px;
+        font-size: 0.9rem;
+    }
+
+    .form-control, .form-select {
+        width: 100%;
+        padding: 12px 16px;
+        border: 2px solid var(--cs-slate-200);
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .form-control:focus, .form-select:focus {
+        outline: none;
+        border-color: var(--cs-teal-500);
+        box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.1);
+    }
+
+    textarea.form-control {
+        min-height: 100px;
+        resize: vertical;
+    }
+
+    .btn-save {
+        padding: 14px 32px;
+        background: var(--gradient-teal);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-save:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(20, 184, 166, 0.3);
+    }
+
+    .form-hint {
+        font-size: 0.8rem;
+        color: var(--cs-slate-500);
+        margin-top: 4px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="profile-section">
+    <div class="container">
+        <div class="dashboard-header">
+            <h1>My Profile</h1>
+            <div class="dashboard-nav">
+                <a href="{{ url_for('main.applicant_dashboard') }}"><i class="bi bi-house"></i> Dashboard</a>
+                <a href="{{ url_for('main.applicant_profile') }}" class="active"><i class="bi bi-person"></i> Profile</a>
+                <a href="{{ url_for('main.applicant_documents') }}"><i class="bi bi-folder"></i> Documents</a>
+                <a href="{{ url_for('main.applicant_logout') }}"><i class="bi bi-box-arrow-right"></i> Logout</a>
+            </div>
+        </div>
+
+        <div class="profile-card">
+            <form method="POST">
+                <h3 class="section-title"><i class="bi bi-person me-2"></i>Personal Information</h3>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">First Name *</label>
+                        <input type="text" name="first_name" class="form-control" value="{{ profile.first_name or '' }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Last Name *</label>
+                        <input type="text" name="last_name" class="form-control" value="{{ profile.last_name or '' }}" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" class="form-control" value="{{ profile.email or '' }}" disabled>
+                        <p class="form-hint">Email cannot be changed</p>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Phone Number *</label>
+                        <input type="tel" name="phone" class="form-control" value="{{ profile.phone or '' }}" placeholder="+260...">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Date of Birth</label>
+                        <input type="date" name="date_of_birth" class="form-control" value="{{ profile.date_of_birth or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Gender</label>
+                        <select name="gender" class="form-select">
+                            <option value="">Select...</option>
+                            <option value="Male" {% if profile.gender == 'Male' %}selected{% endif %}>Male</option>
+                            <option value="Female" {% if profile.gender == 'Female' %}selected{% endif %}>Female</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">NRC Number *</label>
+                        <input type="text" name="nrc_number" class="form-control" value="{{ profile.nrc_number or '' }}" placeholder="123456/78/9">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">City</label>
+                        <input type="text" name="city" class="form-control" value="{{ profile.city or '' }}" placeholder="e.g., Lusaka">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Address</label>
+                    <input type="text" name="address" class="form-control" value="{{ profile.address or '' }}" placeholder="Street address">
+                </div>
+
+                <h3 class="section-title" style="margin-top: 32px;"><i class="bi bi-briefcase me-2"></i>Professional Information</h3>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Current Occupation</label>
+                        <input type="text" name="current_occupation" class="form-control" value="{{ profile.current_occupation or '' }}" placeholder="e.g., Software Developer">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Years of Experience</label>
+                        <input type="number" name="years_of_experience" class="form-control" value="{{ profile.years_of_experience or 0 }}" min="0">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Highest Qualification</label>
+                    <select name="highest_qualification" class="form-select">
+                        <option value="">Select...</option>
+                        <option value="Grade 12 Certificate" {% if profile.highest_qualification == 'Grade 12 Certificate' %}selected{% endif %}>Grade 12 Certificate</option>
+                        <option value="Certificate" {% if profile.highest_qualification == 'Certificate' %}selected{% endif %}>Certificate</option>
+                        <option value="Diploma" {% if profile.highest_qualification == 'Diploma' %}selected{% endif %}>Diploma</option>
+                        <option value="Bachelor's Degree" {% if profile.highest_qualification == "Bachelor's Degree" %}selected{% endif %}>Bachelor's Degree</option>
+                        <option value="Master's Degree" {% if profile.highest_qualification == "Master's Degree" %}selected{% endif %}>Master's Degree</option>
+                        <option value="Doctorate" {% if profile.highest_qualification == 'Doctorate' %}selected{% endif %}>Doctorate</option>
+                        <option value="Other" {% if profile.highest_qualification == 'Other' %}selected{% endif %}>Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Skills Summary</label>
+                    <textarea name="skills_summary" class="form-control" placeholder="Briefly describe your key skills and competencies...">{{ profile.skills_summary or '' }}</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">LinkedIn Profile URL</label>
+                    <input type="url" name="linkedin_url" class="form-control" value="{{ profile.linkedin_url or '' }}" placeholder="https://linkedin.com/in/yourprofile">
+                </div>
+
+                <div style="text-align: right; margin-top: 32px;">
+                    <button type="submit" class="btn-save">
+                        <i class="bi bi-check-lg me-2"></i>Save Profile
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

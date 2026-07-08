@@ -1,0 +1,371 @@
+{% extends "base.html" %}
+
+{% block title %}Add Quiz{% endblock %}
+{% block page_title %}Add Quiz{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-patch-question text-warning me-2"></i>Add New Quiz</h5>
+                <p class="text-muted small mb-0 mt-1">Create a quiz and attach it to a lesson</p>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('main.add_quiz') }}" id="quizForm">
+                    <input type="hidden" name="question_count" id="questionCount" value="1">
+
+                    <!-- Course, Module & Lesson Selection -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label">Select Course <span class="text-danger">*</span></label>
+                            <select class="form-select" id="courseSelect" onchange="updateModulesForQuiz()" required>
+                                <option value="">-- Choose a course --</option>
+                                {% for course in courses %}
+                                <option value="{{ course.id }}" data-modules='{{ course.modules | tojson }}'>{{ course.title }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Select Module <span class="text-danger">*</span></label>
+                            <select class="form-select" id="moduleSelect" onchange="updateLessonsForQuiz()" disabled required>
+                                <option value="">-- First select a course --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Select Lesson <span class="text-danger">*</span></label>
+                            <select class="form-select" name="lesson_id" id="lessonSelect" disabled required>
+                                <option value="">-- First select a module --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- Quiz Settings -->
+                    <h6 class="mb-3"><i class="bi bi-gear me-2"></i>Quiz Settings</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Quiz Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="title" required placeholder="e.g., Module 1 Quiz">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Quiz Type</label>
+                            <select class="form-select" name="quiz_type">
+                                <option value="lesson">Lesson Quiz</option>
+                                <option value="module">Module Assessment</option>
+                                <option value="pre_test">Pre-Test</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="2" placeholder="Brief description of this quiz..."></textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Time Limit (minutes)</label>
+                            <input type="number" class="form-control" name="time_limit_minutes" placeholder="No limit" min="1">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Passing Score (%)</label>
+                            <input type="number" class="form-control" name="passing_score" value="70" min="0" max="100">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Max Attempts</label>
+                            <input type="number" class="form-control" name="max_attempts" value="3" min="1">
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="shuffle_questions" id="shuffleQ">
+                                <label class="form-check-label" for="shuffleQ">Shuffle question order</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="show_correct_answers" id="showAnswers" checked>
+                                <label class="form-check-label" for="showAnswers">Show correct answers after submission</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- Questions Section -->
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="mb-0"><i class="bi bi-list-check me-2"></i>Questions</h6>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="addQuestion()">
+                            <i class="bi bi-plus-lg me-1"></i>Add Question
+                        </button>
+                    </div>
+
+                    <div id="questionsContainer">
+                        <!-- Question 1 -->
+                        <div class="question-block card mb-3 border" data-index="0">
+                            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                                <span class="fw-bold question-number">Question 1</span>
+                                <button type="button" class="btn btn-sm btn-outline-danger delete-btn" onclick="removeQuestion(this)" style="display:none;">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Question Text <span class="text-danger">*</span></label>
+                                    <textarea class="form-control" name="question_0_text" rows="2" required placeholder="Enter your question here..."></textarea>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Question Type</label>
+                                        <select class="form-select" name="question_0_type" onchange="toggleQuestionOptions(0, this.value)">
+                                            <option value="multiple_choice">Multiple Choice</option>
+                                            <option value="true_false">True/False</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Points</label>
+                                        <input type="number" class="form-control" name="question_0_points" value="1" min="1">
+                                    </div>
+                                </div>
+
+                                <!-- Multiple Choice Options -->
+                                <div id="mcOptions0" class="mc-options">
+                                    <label class="form-label">Answer Options</label>
+                                    <div class="input-group mb-2">
+                                        <div class="input-group-text"><input type="radio" name="question_0_correct" value="0" checked></div>
+                                        <input type="text" class="form-control" name="question_0_option_0" placeholder="Option A" required>
+                                    </div>
+                                    <div class="input-group mb-2">
+                                        <div class="input-group-text"><input type="radio" name="question_0_correct" value="1"></div>
+                                        <input type="text" class="form-control" name="question_0_option_1" placeholder="Option B" required>
+                                    </div>
+                                    <div class="input-group mb-2">
+                                        <div class="input-group-text"><input type="radio" name="question_0_correct" value="2"></div>
+                                        <input type="text" class="form-control" name="question_0_option_2" placeholder="Option C">
+                                    </div>
+                                    <div class="input-group mb-2">
+                                        <div class="input-group-text"><input type="radio" name="question_0_correct" value="3"></div>
+                                        <input type="text" class="form-control" name="question_0_option_3" placeholder="Option D">
+                                    </div>
+                                    <small class="text-muted">Select the radio button next to the correct answer</small>
+                                </div>
+
+                                <!-- True/False Options -->
+                                <div id="tfOptions0" class="tf-options d-none">
+                                    <label class="form-label">Correct Answer</label>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="question_0_correct" value="true" id="true0" checked>
+                                        <label class="form-check-label" for="true0">True</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="question_0_correct" value="false" id="false0">
+                                        <label class="form-check-label" for="false0">False</label>
+                                    </div>
+                                </div>
+
+                                <div class="mt-3">
+                                    <label class="form-label">Explanation (optional)</label>
+                                    <textarea class="form-control" name="question_0_explanation" rows="2" placeholder="Explain why this is the correct answer..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+                        <a href="{{ url_for('main.courses') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-warning">
+                            <i class="bi bi-plus-lg me-1"></i>Create Quiz
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.question-block {
+    transition: all 0.2s;
+}
+.question-block:hover {
+    border-color: #adb5bd !important;
+}
+</style>
+
+<script>
+let questionCounter = 1;
+
+function updateModulesForQuiz() {
+    const courseSelect = document.getElementById('courseSelect');
+    const moduleSelect = document.getElementById('moduleSelect');
+    const lessonSelect = document.getElementById('lessonSelect');
+    const selectedOption = courseSelect.options[courseSelect.selectedIndex];
+
+    moduleSelect.innerHTML = '<option value="">-- Select a module --</option>';
+    lessonSelect.innerHTML = '<option value="">-- First select a module --</option>';
+    lessonSelect.disabled = true;
+
+    if (selectedOption.value) {
+        const modules = JSON.parse(selectedOption.dataset.modules || '[]');
+        modules.forEach(module => {
+            const option = document.createElement('option');
+            option.value = module.id;
+            option.textContent = module.title;
+            option.dataset.lessons = JSON.stringify(module.lessons || []);
+            moduleSelect.appendChild(option);
+        });
+        moduleSelect.disabled = false;
+    } else {
+        moduleSelect.disabled = true;
+    }
+}
+
+function updateLessonsForQuiz() {
+    const moduleSelect = document.getElementById('moduleSelect');
+    const lessonSelect = document.getElementById('lessonSelect');
+    const selectedOption = moduleSelect.options[moduleSelect.selectedIndex];
+
+    lessonSelect.innerHTML = '<option value="">-- Select a lesson --</option>';
+
+    if (selectedOption.value) {
+        const lessons = JSON.parse(selectedOption.dataset.lessons || '[]');
+        lessons.forEach(lesson => {
+            const option = document.createElement('option');
+            option.value = lesson.id;
+            option.textContent = lesson.title;
+            lessonSelect.appendChild(option);
+        });
+        lessonSelect.disabled = false;
+    } else {
+        lessonSelect.disabled = true;
+    }
+}
+
+function toggleQuestionOptions(index, type) {
+    const mcOptions = document.getElementById('mcOptions' + index);
+    const tfOptions = document.getElementById('tfOptions' + index);
+
+    if (type === 'multiple_choice') {
+        mcOptions.classList.remove('d-none');
+        tfOptions.classList.add('d-none');
+    } else {
+        mcOptions.classList.add('d-none');
+        tfOptions.classList.remove('d-none');
+    }
+}
+
+function addQuestion() {
+    const container = document.getElementById('questionsContainer');
+    const index = questionCounter;
+
+    const html = `
+        <div class="question-block card mb-3 border" data-index="${index}">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold question-number">Question ${index + 1}</span>
+                <button type="button" class="btn btn-sm btn-outline-danger delete-btn" onclick="removeQuestion(this)">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Question Text <span class="text-danger">*</span></label>
+                    <textarea class="form-control" name="question_${index}_text" rows="2" required placeholder="Enter your question here..."></textarea>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Question Type</label>
+                        <select class="form-select" name="question_${index}_type" onchange="toggleQuestionOptions(${index}, this.value)">
+                            <option value="multiple_choice">Multiple Choice</option>
+                            <option value="true_false">True/False</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Points</label>
+                        <input type="number" class="form-control" name="question_${index}_points" value="1" min="1">
+                    </div>
+                </div>
+                <div id="mcOptions${index}" class="mc-options">
+                    <label class="form-label">Answer Options</label>
+                    <div class="input-group mb-2">
+                        <div class="input-group-text"><input type="radio" name="question_${index}_correct" value="0" checked></div>
+                        <input type="text" class="form-control" name="question_${index}_option_0" placeholder="Option A" required>
+                    </div>
+                    <div class="input-group mb-2">
+                        <div class="input-group-text"><input type="radio" name="question_${index}_correct" value="1"></div>
+                        <input type="text" class="form-control" name="question_${index}_option_1" placeholder="Option B" required>
+                    </div>
+                    <div class="input-group mb-2">
+                        <div class="input-group-text"><input type="radio" name="question_${index}_correct" value="2"></div>
+                        <input type="text" class="form-control" name="question_${index}_option_2" placeholder="Option C">
+                    </div>
+                    <div class="input-group mb-2">
+                        <div class="input-group-text"><input type="radio" name="question_${index}_correct" value="3"></div>
+                        <input type="text" class="form-control" name="question_${index}_option_3" placeholder="Option D">
+                    </div>
+                    <small class="text-muted">Select the radio button next to the correct answer</small>
+                </div>
+                <div id="tfOptions${index}" class="tf-options d-none">
+                    <label class="form-label">Correct Answer</label>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="question_${index}_correct" value="true" id="true${index}" checked>
+                        <label class="form-check-label" for="true${index}">True</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="question_${index}_correct" value="false" id="false${index}">
+                        <label class="form-check-label" for="false${index}">False</label>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <label class="form-label">Explanation (optional)</label>
+                    <textarea class="form-control" name="question_${index}_explanation" rows="2" placeholder="Explain why this is the correct answer..."></textarea>
+                </div>
+            </div>
+        </div>
+    `;
+
+    container.insertAdjacentHTML('beforeend', html);
+    questionCounter++;
+    updateQuestionCount();
+    updateDeleteButtons();
+}
+
+function removeQuestion(btn) {
+    const block = btn.closest('.question-block');
+    block.remove();
+    updateQuestionNumbers();
+    updateQuestionCount();
+    updateDeleteButtons();
+}
+
+function updateQuestionNumbers() {
+    const blocks = document.querySelectorAll('.question-block');
+    blocks.forEach((block, i) => {
+        block.querySelector('.question-number').textContent = `Question ${i + 1}`;
+    });
+}
+
+function updateQuestionCount() {
+    document.getElementById('questionCount').value = document.querySelectorAll('.question-block').length;
+}
+
+function updateDeleteButtons() {
+    const blocks = document.querySelectorAll('.question-block');
+    blocks.forEach(block => {
+        const btn = block.querySelector('.delete-btn');
+        btn.style.display = blocks.length > 1 ? 'inline-block' : 'none';
+    });
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    updateQuestionCount();
+    updateDeleteButtons();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,767 @@
+{% extends "base.html" %}
+{% block title %}Practical Exercises{% endblock %}
+{% block page_title %}Practical Exercises{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Practical Exercises</h4>
+        <p class="text-muted mb-0">Manage practical assignments for students</p>
+    </div>
+    <a href="{{ url_for('main.create_practical_exercise') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i> New Exercise
+    </a>
+</div>
+
+<!-- Course Filter -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label">Select Course</label>
+                <select name="course_id" class="form-select" onchange="this.form.submit()">
+                    <option value="">-- Select a course to view exercises --</option>
+                    {% for course in courses %}
+                    <option value="{{ course.id }}" {% if current_course == course.id %}selected{% endif %}>
+                        {{ course.title }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-outline-primary">
+                    <i class="bi bi-filter me-1"></i> Filter
+                </button>
+                {% if current_course %}
+                <a href="{{ url_for('main.practical_exercises_list') }}" class="btn btn-outline-secondary ms-2">
+                    Clear
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if current_course %}
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted mb-1">Total Exercises</h6>
+                        <h3 class="mb-0">{{ stats.total }}</h3>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-file-earmark-code fs-1 text-primary opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted mb-1">Unlocked</h6>
+                        <h3 class="mb-0">{{ stats.unlocked|default(0) }}</h3>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-unlock fs-1 text-success opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted mb-1">Locked</h6>
+                        <h3 class="mb-0">{{ stats.locked|default(0) }}</h3>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-lock fs-1 text-warning opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted mb-1">Required</h6>
+                        <h3 class="mb-0">{{ stats.required }}</h3>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-check-circle fs-1 text-info opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Exercises List -->
+{% if exercises %}
+<div class="card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">Exercises</h6>
+        <a href="{{ url_for('main.course_submissions', course_id=current_course) }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-inbox me-1"></i> View All Submissions
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Title</th>
+                    <th>Max Score</th>
+                    <th>Weight</th>
+                    <th>Due Date</th>
+                    <th>Status</th>
+                    <th>Unlock Settings</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for exercise in exercises %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="exercise-icon me-3">
+                                <i class="bi bi-file-earmark-code text-primary fs-4"></i>
+                            </div>
+                            <div>
+                                <strong>{{ exercise.title }}</strong>
+                                {% if exercise.description %}
+                                <br><small class="text-muted">{{ exercise.description[:60] }}{% if exercise.description|length > 60 %}...{% endif %}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge bg-secondary">{{ exercise.max_score }} pts</span>
+                    </td>
+                    <td>
+                        <span class="badge bg-info">{{ exercise.weight_percentage }}%</span>
+                    </td>
+                    <td>
+                        {% if exercise.due_date %}
+                        <small>{{ exercise.due_date[:10] }}</small>
+                        {% else %}
+                        <small class="text-muted">No deadline</small>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if exercise.is_active %}
+                        <span class="badge bg-success">Active</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                        {% if exercise.is_required %}
+                        <span class="badge bg-warning text-dark">Required</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="unlock-status" id="unlock-status-{{ exercise.id }}">
+                            {% set unlock_type = exercise.unlock_type|default('manual') %}
+                            {% if unlock_type == 'always_unlocked' %}
+                            <span class="badge bg-success unlock-badge">
+                                <i class="bi bi-unlock-fill me-1"></i> Always Open
+                            </span>
+                            {% elif unlock_type == 'manual' %}
+                                {% if exercise.is_manually_unlocked %}
+                                <span class="badge bg-success unlock-badge">
+                                    <i class="bi bi-unlock-fill me-1"></i> Unlocked
+                                </span>
+                                {% else %}
+                                <span class="badge bg-danger unlock-badge">
+                                    <i class="bi bi-lock-fill me-1"></i> Locked
+                                </span>
+                                {% endif %}
+                            {% elif unlock_type == 'scheduled' %}
+                            <span class="badge bg-primary unlock-badge">
+                                <i class="bi bi-calendar-event me-1"></i> Scheduled
+                            </span>
+                            <br><small class="text-muted">{{ exercise.unlock_date[:16] if exercise.unlock_date else 'No date set' }}</small>
+                            {% elif unlock_type == 'prerequisite' %}
+                            <span class="badge bg-purple unlock-badge">
+                                <i class="bi bi-diagram-3 me-1"></i> Prerequisite
+                            </span>
+                            {% endif %}
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary mt-1"
+                                onclick="openUnlockSettings('{{ exercise.id }}', '{{ exercise.title }}', '{{ exercise.unlock_type|default('manual') }}', '{{ exercise.unlock_date or '' }}', '{{ exercise.prerequisite_lesson_id or '' }}', '{{ exercise.prerequisite_module_id or '' }}', {{ exercise.is_manually_unlocked|lower if exercise.is_manually_unlocked is defined else 'false' }})"
+                                title="Configure unlock settings">
+                            <i class="bi bi-gear"></i>
+                        </button>
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ url_for('main.exercise_submissions', exercise_id=exercise.id) }}"
+                               class="btn btn-outline-primary" title="View Submissions">
+                                <i class="bi bi-inbox"></i>
+                            </a>
+                            <a href="{{ url_for('main.edit_practical_exercise', exercise_id=exercise.id) }}"
+                               class="btn btn-outline-secondary" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <button type="button" class="btn btn-outline-danger" title="Delete"
+                                    onclick="confirmDelete('{{ exercise.id }}', '{{ exercise.title }}')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-file-earmark-code fs-1 text-muted"></i>
+        <h5 class="mt-3">No Exercises Yet</h5>
+        <p class="text-muted">Create practical exercises for this course.</p>
+        <a href="{{ url_for('main.create_practical_exercise') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> Create First Exercise
+        </a>
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+<!-- No course selected -->
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-folder2-open fs-1 text-muted"></i>
+        <h5 class="mt-3">Select a Course</h5>
+        <p class="text-muted">Choose a course from the dropdown above to view and manage its practical exercises.</p>
+    </div>
+</div>
+{% endif %}
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete the exercise "<strong id="exerciseTitle"></strong>"?</p>
+                <p class="text-danger small">This will also delete all student submissions for this exercise.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="POST" class="d-inline">
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Unlock Settings Modal -->
+<div class="modal fade" id="unlockModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-gear me-2"></i>Unlock Settings
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-4">Configure when this exercise becomes available to students.</p>
+                <input type="hidden" id="unlockExerciseId">
+
+                <!-- Unlock Type Selection -->
+                <div class="unlock-types mb-4">
+                    <div class="row g-3">
+                        <!-- Manual Unlock -->
+                        <div class="col-md-6">
+                            <div class="unlock-type-card" data-type="manual" onclick="selectUnlockType('manual')">
+                                <div class="unlock-type-icon">
+                                    <i class="bi bi-hand-index"></i>
+                                </div>
+                                <div class="unlock-type-info">
+                                    <h6>Manual Unlock</h6>
+                                    <small>You control when to unlock</small>
+                                </div>
+                                <div class="unlock-type-check">
+                                    <i class="bi bi-check-circle-fill"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Scheduled Unlock -->
+                        <div class="col-md-6">
+                            <div class="unlock-type-card" data-type="scheduled" onclick="selectUnlockType('scheduled')">
+                                <div class="unlock-type-icon">
+                                    <i class="bi bi-calendar-event"></i>
+                                </div>
+                                <div class="unlock-type-info">
+                                    <h6>Scheduled Unlock</h6>
+                                    <small>Unlocks at a specific date/time</small>
+                                </div>
+                                <div class="unlock-type-check">
+                                    <i class="bi bi-check-circle-fill"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Prerequisite Unlock -->
+                        <div class="col-md-6">
+                            <div class="unlock-type-card" data-type="prerequisite" onclick="selectUnlockType('prerequisite')">
+                                <div class="unlock-type-icon">
+                                    <i class="bi bi-diagram-3"></i>
+                                </div>
+                                <div class="unlock-type-info">
+                                    <h6>Prerequisite Unlock</h6>
+                                    <small>Unlocks after completing content</small>
+                                </div>
+                                <div class="unlock-type-check">
+                                    <i class="bi bi-check-circle-fill"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Always Unlocked -->
+                        <div class="col-md-6">
+                            <div class="unlock-type-card" data-type="always_unlocked" onclick="selectUnlockType('always_unlocked')">
+                                <div class="unlock-type-icon text-success">
+                                    <i class="bi bi-unlock"></i>
+                                </div>
+                                <div class="unlock-type-info">
+                                    <h6>Always Open</h6>
+                                    <small>Available immediately to all students</small>
+                                </div>
+                                <div class="unlock-type-check">
+                                    <i class="bi bi-check-circle-fill"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Manual Unlock Options -->
+                <div class="unlock-options" id="manualOptions">
+                    <div class="card bg-light border-0">
+                        <div class="card-body">
+                            <h6 class="card-title"><i class="bi bi-hand-index me-2"></i>Manual Unlock Control</h6>
+                            <p class="card-text text-muted small">Click the button below to toggle the lock status.</p>
+                            <button type="button" class="btn btn-primary" id="manualToggleBtn" onclick="toggleManualLock()">
+                                <i class="bi bi-unlock me-1"></i> <span id="manualToggleText">Unlock Now</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scheduled Unlock Options -->
+                <div class="unlock-options d-none" id="scheduledOptions">
+                    <div class="card bg-light border-0">
+                        <div class="card-body">
+                            <h6 class="card-title"><i class="bi bi-calendar-event me-2"></i>Schedule Unlock Date</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">Unlock Date & Time</label>
+                                    <input type="datetime-local" class="form-control" id="unlockDateTime">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Prerequisite Unlock Options -->
+                <div class="unlock-options d-none" id="prerequisiteOptions">
+                    <div class="card bg-light border-0">
+                        <div class="card-body">
+                            <h6 class="card-title"><i class="bi bi-diagram-3 me-2"></i>Select Prerequisite</h6>
+                            <p class="card-text text-muted small mb-3">The exercise will unlock when the student completes the selected lesson or module.</p>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Prerequisite Module</label>
+                                    <select class="form-select" id="prerequisiteModule" onchange="updatePrerequisiteLessons()">
+                                        <option value="">Select a module...</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Or Specific Lesson</label>
+                                    <select class="form-select" id="prerequisiteLesson">
+                                        <option value="">Select a lesson...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <small class="text-muted mt-2 d-block">
+                                <i class="bi bi-info-circle me-1"></i>
+                                If you select a module, students must complete ALL lessons in that module.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Always Unlocked - No options needed -->
+                <div class="unlock-options d-none" id="alwaysUnlockedOptions">
+                    <div class="card bg-success bg-opacity-10 border-0">
+                        <div class="card-body text-center py-4">
+                            <i class="bi bi-unlock-fill text-success fs-1"></i>
+                            <h6 class="mt-2">This exercise is always available</h6>
+                            <p class="text-muted small mb-0">Students can access and submit this exercise at any time.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveUnlockSettings()">
+                    <i class="bi bi-check-lg me-1"></i> Save Settings
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.exercise-icon {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e7f1ff;
+    border-radius: 8px;
+}
+
+.unlock-badge {
+    font-size: 0.7rem;
+}
+
+.bg-purple {
+    background-color: #7c3aed !important;
+}
+
+/* Unlock Type Cards */
+.unlock-type-card {
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: #fff;
+}
+
+.unlock-type-card:hover {
+    border-color: #0d6efd;
+    background: #f8fafc;
+}
+
+.unlock-type-card.selected {
+    border-color: #0d6efd;
+    background: #e7f1ff;
+}
+
+.unlock-type-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #f3f4f6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: #6b7280;
+}
+
+.unlock-type-card.selected .unlock-type-icon {
+    background: #0d6efd;
+    color: #fff;
+}
+
+.unlock-type-info h6 {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.unlock-type-info small {
+    color: #6b7280;
+}
+
+.unlock-type-check {
+    margin-left: auto;
+    color: #0d6efd;
+    font-size: 1.25rem;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.unlock-type-card.selected .unlock-type-check {
+    opacity: 1;
+}
+</style>
+
+<script>
+// Store courses data for prerequisite selection
+const coursesData = {{ courses_with_modules|tojson|safe if courses_with_modules else '[]' }};
+let currentExerciseId = null;
+let currentUnlockType = 'manual';
+let currentManualUnlocked = false;
+
+function confirmDelete(exerciseId, exerciseTitle) {
+    document.getElementById('exerciseTitle').textContent = exerciseTitle;
+    document.getElementById('deleteForm').action = `/exercises/${exerciseId}/delete`;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+
+function openUnlockSettings(exerciseId, title, unlockType, unlockDate, prereqLesson, prereqModule, isManualUnlocked) {
+    currentExerciseId = exerciseId;
+    currentUnlockType = unlockType || 'manual';
+    currentManualUnlocked = isManualUnlocked;
+
+    document.getElementById('unlockExerciseId').value = exerciseId;
+    document.querySelector('#unlockModal .modal-title').innerHTML = `<i class="bi bi-gear me-2"></i>Unlock Settings - ${title}`;
+
+    // Populate prerequisite dropdowns
+    populatePrerequisiteDropdowns();
+
+    // Set current values
+    if (unlockDate) {
+        document.getElementById('unlockDateTime').value = unlockDate.substring(0, 16);
+    }
+    if (prereqModule) {
+        document.getElementById('prerequisiteModule').value = prereqModule;
+        updatePrerequisiteLessons();
+    }
+    if (prereqLesson) {
+        setTimeout(() => {
+            document.getElementById('prerequisiteLesson').value = prereqLesson;
+        }, 100);
+    }
+
+    // Update manual toggle button
+    updateManualToggleButton();
+
+    // Select the current unlock type
+    selectUnlockType(currentUnlockType);
+
+    new bootstrap.Modal(document.getElementById('unlockModal')).show();
+}
+
+function selectUnlockType(type) {
+    currentUnlockType = type;
+
+    // Update card selection
+    document.querySelectorAll('.unlock-type-card').forEach(card => {
+        card.classList.remove('selected');
+        if (card.dataset.type === type) {
+            card.classList.add('selected');
+        }
+    });
+
+    // Show/hide options
+    document.querySelectorAll('.unlock-options').forEach(opt => opt.classList.add('d-none'));
+
+    if (type === 'manual') {
+        document.getElementById('manualOptions').classList.remove('d-none');
+    } else if (type === 'scheduled') {
+        document.getElementById('scheduledOptions').classList.remove('d-none');
+    } else if (type === 'prerequisite') {
+        document.getElementById('prerequisiteOptions').classList.remove('d-none');
+    } else if (type === 'always_unlocked') {
+        document.getElementById('alwaysUnlockedOptions').classList.remove('d-none');
+    }
+}
+
+function populatePrerequisiteDropdowns() {
+    const moduleSelect = document.getElementById('prerequisiteModule');
+    const lessonSelect = document.getElementById('prerequisiteLesson');
+
+    moduleSelect.innerHTML = '<option value="">Select a module...</option>';
+    lessonSelect.innerHTML = '<option value="">Select a lesson...</option>';
+
+    // Find current course
+    const currentCourseId = '{{ current_course }}';
+    const course = coursesData.find(c => c.id === currentCourseId);
+
+    if (course && course.modules) {
+        course.modules.forEach(module => {
+            const opt = document.createElement('option');
+            opt.value = module.id;
+            opt.textContent = module.title;
+            moduleSelect.appendChild(opt);
+
+            // Add lessons
+            if (module.lessons) {
+                module.lessons.forEach(lesson => {
+                    const lopt = document.createElement('option');
+                    lopt.value = lesson.id;
+                    lopt.textContent = `${module.title} > ${lesson.title}`;
+                    lessonSelect.appendChild(lopt);
+                });
+            }
+        });
+    }
+}
+
+function updatePrerequisiteLessons() {
+    // When module is selected, clear lesson selection
+    const moduleId = document.getElementById('prerequisiteModule').value;
+    if (moduleId) {
+        document.getElementById('prerequisiteLesson').value = '';
+    }
+}
+
+function updateManualToggleButton() {
+    const btn = document.getElementById('manualToggleBtn');
+    const text = document.getElementById('manualToggleText');
+
+    if (currentManualUnlocked) {
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-danger');
+        text.textContent = 'Lock Exercise';
+        btn.querySelector('i').className = 'bi bi-lock me-1';
+    } else {
+        btn.classList.remove('btn-danger');
+        btn.classList.add('btn-primary');
+        text.textContent = 'Unlock Now';
+        btn.querySelector('i').className = 'bi bi-unlock me-1';
+    }
+}
+
+function toggleManualLock() {
+    fetch(`/exercises/${currentExerciseId}/toggle-lock`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            currentManualUnlocked = !data.is_locked;
+            updateManualToggleButton();
+            updateExerciseRow(currentExerciseId, data);
+            showToast(data.message, 'success');
+        } else {
+            showToast(data.error || 'Error toggling lock', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showToast('An error occurred', 'danger');
+    });
+}
+
+function saveUnlockSettings() {
+    const settings = {
+        unlock_type: currentUnlockType
+    };
+
+    if (currentUnlockType === 'scheduled') {
+        const dateValue = document.getElementById('unlockDateTime').value;
+        if (!dateValue) {
+            showToast('Please select an unlock date', 'warning');
+            return;
+        }
+        settings.unlock_date = dateValue;
+    }
+
+    if (currentUnlockType === 'prerequisite') {
+        const moduleId = document.getElementById('prerequisiteModule').value;
+        const lessonId = document.getElementById('prerequisiteLesson').value;
+
+        if (!moduleId && !lessonId) {
+            showToast('Please select a prerequisite module or lesson', 'warning');
+            return;
+        }
+
+        if (lessonId) {
+            settings.prerequisite_lesson_id = lessonId;
+        } else if (moduleId) {
+            settings.prerequisite_module_id = moduleId;
+        }
+    }
+
+    fetch(`/exercises/${currentExerciseId}/unlock-settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast(data.message, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('unlockModal')).hide();
+            // Reload page to show updated status
+            setTimeout(() => location.reload(), 500);
+        } else {
+            showToast(data.error || 'Error saving settings', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showToast('An error occurred', 'danger');
+    });
+}
+
+function updateExerciseRow(exerciseId, data) {
+    const statusDiv = document.getElementById(`unlock-status-${exerciseId}`);
+    if (statusDiv) {
+        let badgeHtml = '';
+        if (data.unlock_type === 'always_unlocked') {
+            badgeHtml = '<span class="badge bg-success unlock-badge"><i class="bi bi-unlock-fill me-1"></i> Always Open</span>';
+        } else if (data.unlock_type === 'manual') {
+            if (!data.is_locked) {
+                badgeHtml = '<span class="badge bg-success unlock-badge"><i class="bi bi-unlock-fill me-1"></i> Unlocked</span>';
+            } else {
+                badgeHtml = '<span class="badge bg-danger unlock-badge"><i class="bi bi-lock-fill me-1"></i> Locked</span>';
+            }
+        } else if (data.unlock_type === 'scheduled') {
+            badgeHtml = '<span class="badge bg-primary unlock-badge"><i class="bi bi-calendar-event me-1"></i> Scheduled</span>';
+        } else if (data.unlock_type === 'prerequisite') {
+            badgeHtml = '<span class="badge bg-purple unlock-badge"><i class="bi bi-diagram-3 me-1"></i> Prerequisite</span>';
+        }
+
+        // Keep the button, just update the badge
+        const button = statusDiv.querySelector('button');
+        statusDiv.innerHTML = badgeHtml;
+        if (button) statusDiv.appendChild(button);
+    }
+}
+
+function showToast(message, type) {
+    const toastContainer = document.getElementById('toastContainer') || createToastContainer();
+    const toast = document.createElement('div');
+    toast.className = `toast align-items-center text-white bg-${type} border-0`;
+    toast.setAttribute('role', 'alert');
+    toast.innerHTML = `
+        <div class="d-flex">
+            <div class="toast-body">${message}</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    `;
+    toastContainer.appendChild(toast);
+    const bsToast = new bootstrap.Toast(toast);
+    bsToast.show();
+    toast.addEventListener('hidden.bs.toast', () => toast.remove());
+}
+
+function createToastContainer() {
+    const container = document.createElement('div');
+    container.id = 'toastContainer';
+    container.className = 'toast-container position-fixed top-0 end-0 p-3';
+    document.body.appendChild(container);
+    return container;
+}
+</script>
+{% endblock %}

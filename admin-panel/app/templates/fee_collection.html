@@ -1,0 +1,465 @@
+{% extends "base.html" %}
+{% block title %}Fee Collection{% endblock %}
+{% block page_title %}Fee Collection{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <h6 class="text-white-50 mb-1">Total Students</h6>
+                        <h3 class="mb-0">{{ stats.total_students }}</h3>
+                    </div>
+                    <i class="bi bi-people fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <h6 class="text-white-50 mb-1">Expected Fees</h6>
+                        <h3 class="mb-0">K{{ "%.2f"|format(stats.total_fees_expected) }}</h3>
+                    </div>
+                    <i class="bi bi-calculator fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <h6 class="text-white-50 mb-1">Collected</h6>
+                        <h3 class="mb-0">K{{ "%.2f"|format(stats.total_collected) }}</h3>
+                    </div>
+                    <i class="bi bi-cash-stack fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <h6 class="text-dark mb-1">Outstanding</h6>
+                        <h3 class="mb-0">K{{ "%.2f"|format(stats.total_outstanding) }}</h3>
+                    </div>
+                    <i class="bi bi-exclamation-triangle fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Status Summary -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <h2 class="text-success mb-0">{{ stats.fully_paid_count }}</h2>
+                <small class="text-muted">Fully Paid</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <h2 class="text-warning mb-0">{{ stats.partial_paid_count }}</h2>
+                <small class="text-muted">Partial Payment</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-danger">
+            <div class="card-body text-center">
+                <h2 class="text-danger mb-0">{{ stats.unpaid_count }}</h2>
+                <small class="text-muted">Unpaid</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Advanced Filters Card -->
+<div class="card mb-4">
+    <div class="card-header bg-light">
+        <div class="d-flex justify-content-between align-items-center">
+            <h6 class="mb-0">
+                <i class="bi bi-funnel me-2"></i>Filters
+                {% set active_filters = [] %}
+                {% if filters.search %}{% set _ = active_filters.append('search') %}{% endif %}
+                {% if filters.course_id %}{% set _ = active_filters.append('course') %}{% endif %}
+                {% if filters.status %}{% set _ = active_filters.append('status') %}{% endif %}
+                {% if filters.date_from or filters.date_to %}{% set _ = active_filters.append('date') %}{% endif %}
+                {% if filters.month %}{% set _ = active_filters.append('month') %}{% endif %}
+                {% if filters.payment_status %}{% set _ = active_filters.append('payment') %}{% endif %}
+                {% if active_filters %}
+                <span class="badge bg-primary ms-2">{{ active_filters|length }} active</span>
+                {% endif %}
+            </h6>
+            <div>
+                {% if active_filters %}
+                <a href="{{ url_for('main.fee_collection') }}" class="btn btn-sm btn-outline-secondary me-2">
+                    <i class="bi bi-x-circle me-1"></i>Clear All
+                </a>
+                {% endif %}
+                <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#filterPanel">
+                    <i class="bi bi-sliders"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="collapse {% if active_filters %}show{% endif %}" id="filterPanel">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('main.fee_collection') }}">
+                <div class="row g-3">
+                    <!-- Search -->
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Search Student</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control" name="search"
+                                   placeholder="Name, email, or phone..." value="{{ filters.search or '' }}">
+                        </div>
+                    </div>
+
+                    <!-- Course Filter -->
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Course</label>
+                        <select class="form-select" name="course_id">
+                            <option value="">All Courses</option>
+                            {% for course in courses %}
+                            <option value="{{ course.id }}" {% if filters.course_id == course.id %}selected{% endif %}>
+                                {{ course.title }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Status Filter -->
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Account Status</label>
+                        <select class="form-select" name="status">
+                            <option value="">All Statuses</option>
+                            <option value="pending" {% if filters.status == 'pending' %}selected{% endif %}>Unpaid</option>
+                            <option value="partial" {% if filters.status == 'partial' %}selected{% endif %}>Partial Payment</option>
+                            <option value="paid" {% if filters.status == 'paid' %}selected{% endif %}>Fully Paid</option>
+                            <option value="waived" {% if filters.status == 'waived' %}selected{% endif %}>Waived</option>
+                        </select>
+                    </div>
+
+                    <!-- Date Range -->
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Date From</label>
+                        <input type="date" class="form-control" name="date_from" value="{{ filters.date_from or '' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Date To</label>
+                        <input type="date" class="form-control" name="date_to" value="{{ filters.date_to or '' }}">
+                    </div>
+
+                    <!-- Month Filter -->
+                    <div class="col-md-2">
+                        <label class="form-label small fw-bold">Month</label>
+                        <select class="form-select" name="month">
+                            <option value="">Any</option>
+                            <option value="1" {% if filters.month == '1' %}selected{% endif %}>January</option>
+                            <option value="2" {% if filters.month == '2' %}selected{% endif %}>February</option>
+                            <option value="3" {% if filters.month == '3' %}selected{% endif %}>March</option>
+                            <option value="4" {% if filters.month == '4' %}selected{% endif %}>April</option>
+                            <option value="5" {% if filters.month == '5' %}selected{% endif %}>May</option>
+                            <option value="6" {% if filters.month == '6' %}selected{% endif %}>June</option>
+                            <option value="7" {% if filters.month == '7' %}selected{% endif %}>July</option>
+                            <option value="8" {% if filters.month == '8' %}selected{% endif %}>August</option>
+                            <option value="9" {% if filters.month == '9' %}selected{% endif %}>September</option>
+                            <option value="10" {% if filters.month == '10' %}selected{% endif %}>October</option>
+                            <option value="11" {% if filters.month == '11' %}selected{% endif %}>November</option>
+                            <option value="12" {% if filters.month == '12' %}selected{% endif %}>December</option>
+                        </select>
+                    </div>
+
+                    <!-- Year Filter -->
+                    <div class="col-md-2">
+                        <label class="form-label small fw-bold">Year</label>
+                        <select class="form-select" name="year">
+                            <option value="">Any</option>
+                            {% for y in range(2024, 2028) %}
+                            <option value="{{ y }}" {% if filters.year == y|string %}selected{% endif %}>{{ y }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Payment Status Filter -->
+                    <div class="col-md-2">
+                        <label class="form-label small fw-bold">Payment</label>
+                        <select class="form-select" name="payment_status">
+                            <option value="">Any</option>
+                            <option value="has_balance" {% if filters.payment_status == 'has_balance' %}selected{% endif %}>Has Balance</option>
+                            <option value="fully_paid" {% if filters.payment_status == 'fully_paid' %}selected{% endif %}>Fully Paid</option>
+                            <option value="no_payment" {% if filters.payment_status == 'no_payment' %}selected{% endif %}>No Payment Yet</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mt-3 d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('main.fee_collection') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-circle me-1"></i>Clear
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-funnel me-1"></i>Apply Filters
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Status Filter Buttons -->
+<div class="mb-3">
+    <div class="btn-group" role="group">
+        <a href="{{ url_for('main.fee_collection') }}"
+           class="btn btn-sm {% if not filters.status and not filters.payment_status %}btn-primary{% else %}btn-outline-primary{% endif %}">
+            <i class="bi bi-list me-1"></i>All ({{ stats.total_students }})
+        </a>
+        <a href="{{ url_for('main.fee_collection', status='pending') }}"
+           class="btn btn-sm {% if filters.status == 'pending' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+            <i class="bi bi-clock me-1"></i>Unpaid ({{ stats.unpaid_count }})
+        </a>
+        <a href="{{ url_for('main.fee_collection', status='partial') }}"
+           class="btn btn-sm {% if filters.status == 'partial' %}btn-warning{% else %}btn-outline-warning{% endif %}">
+            <i class="bi bi-pie-chart me-1"></i>Partial ({{ stats.partial_paid_count }})
+        </a>
+        <a href="{{ url_for('main.fee_collection', status='paid') }}"
+           class="btn btn-sm {% if filters.status == 'paid' %}btn-success{% else %}btn-outline-success{% endif %}">
+            <i class="bi bi-check-circle me-1"></i>Paid ({{ stats.fully_paid_count }})
+        </a>
+    </div>
+</div>
+
+<!-- Student Fee Accounts -->
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-wallet2 me-2"></i>Student Fee Accounts
+                <span class="badge bg-secondary ms-2">{{ accounts|length }} records</span>
+            </h5>
+            <div>
+                <button class="btn btn-sm btn-outline-success" onclick="exportTable()">
+                    <i class="bi bi-download me-1"></i>Export
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="feeAccountsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 25%">Student</th>
+                        <th>Course</th>
+                        <th>Total Fee</th>
+                        <th>Paid</th>
+                        <th>Balance</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for account in accounts %}
+                    <tr>
+                        <td>
+                            <strong>{{ account.student_name or 'N/A' }}</strong>
+                            {% if account.student_email %}
+                            <br><small class="text-muted">{{ account.student_email }}</small>
+                            {% endif %}
+                            {% if account.student_phone %}
+                            <br><small class="text-muted"><i class="bi bi-phone"></i> {{ account.student_phone }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark">{{ account.course_title or 'N/A' }}</span>
+                        </td>
+                        <td><strong>{{ account.currency }} {{ "%.2f"|format(account.total_fee) }}</strong></td>
+                        <td class="text-success">{{ account.currency }} {{ "%.2f"|format(account.amount_paid) }}</td>
+                        <td>
+                            {% if account.balance > 0 %}
+                            <span class="text-danger fw-bold">{{ account.currency }} {{ "%.2f"|format(account.balance) }}</span>
+                            {% else %}
+                            <span class="text-success">{{ account.currency }} 0.00</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if account.status == 'paid' %}
+                                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Paid</span>
+                            {% elif account.status == 'partial' %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-pie-chart me-1"></i>Partial</span>
+                            {% elif account.status == 'pending' %}
+                                <span class="badge bg-danger"><i class="bi bi-clock me-1"></i>Unpaid</span>
+                            {% elif account.status == 'waived' %}
+                                <span class="badge bg-info"><i class="bi bi-gift me-1"></i>Waived</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ account.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <small class="text-muted">
+                                {{ account.created_at[:10] if account.created_at else 'N/A' }}
+                            </small>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('main.fee_account_detail', account_id=account.id) }}"
+                                   class="btn btn-outline-primary" title="View Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if account.balance > 0 %}
+                                <button type="button" class="btn btn-success"
+                                        onclick="quickCollect('{{ account.id }}', '{{ account.student_name }}', {{ account.balance }})"
+                                        title="Collect Payment">
+                                    <i class="bi bi-cash"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-5">
+                            <i class="bi bi-wallet2 display-4 d-block mb-3"></i>
+                            No fee accounts found matching your filters
+                            {% if active_filters %}
+                            <br><a href="{{ url_for('main.fee_collection') }}" class="btn btn-sm btn-outline-primary mt-2">Clear Filters</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if accounts %}
+    <div class="card-footer bg-light">
+        <div class="row text-center">
+            <div class="col">
+                <small class="text-muted">Total Fee:</small>
+                <strong class="d-block">K {{ "%.2f"|format(accounts|sum(attribute='total_fee')) }}</strong>
+            </div>
+            <div class="col">
+                <small class="text-muted">Total Paid:</small>
+                <strong class="d-block text-success">K {{ "%.2f"|format(accounts|sum(attribute='amount_paid')) }}</strong>
+            </div>
+            <div class="col">
+                <small class="text-muted">Total Balance:</small>
+                <strong class="d-block text-danger">K {{ "%.2f"|format(accounts|sum(attribute='balance')) }}</strong>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Quick Collect Modal -->
+<div class="modal fade" id="quickCollectModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="quickCollectForm" method="POST">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="bi bi-cash-stack me-2"></i>Collect Payment</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-3">
+                        Collecting payment for: <strong id="collectStudentName"></strong><br>
+                        Outstanding Balance: <strong class="text-danger" id="collectBalance"></strong>
+                    </p>
+
+                    <div class="mb-3">
+                        <label class="form-label">Amount <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text">K</span>
+                            <input type="number" class="form-control" name="amount" id="collectAmount"
+                                   step="0.01" min="0.01" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method <span class="text-danger">*</span></label>
+                        <select class="form-select" name="payment_method" required>
+                            <option value="cash">Cash</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="mobile_money">Mobile Money</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Reference Number</label>
+                        <input type="text" class="form-control" name="reference_number"
+                               placeholder="Transaction ID or receipt number">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" rows="2"
+                                  placeholder="Additional notes..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-circle me-1"></i>Collect Payment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function quickCollect(accountId, studentName, balance) {
+    document.getElementById('quickCollectForm').action = `/fee-collection/${accountId}/collect`;
+    document.getElementById('collectStudentName').textContent = studentName;
+    document.getElementById('collectBalance').textContent = `K ${balance.toFixed(2)}`;
+    document.getElementById('collectAmount').value = balance.toFixed(2);
+    document.getElementById('collectAmount').max = balance;
+    new bootstrap.Modal(document.getElementById('quickCollectModal')).show();
+}
+
+function exportTable() {
+    // Simple CSV export
+    const table = document.getElementById('feeAccountsTable');
+    let csv = [];
+    const rows = table.querySelectorAll('tr');
+
+    rows.forEach(row => {
+        const cols = row.querySelectorAll('td, th');
+        const rowData = [];
+        cols.forEach((col, index) => {
+            if (index < cols.length - 1) { // Skip actions column
+                let text = col.innerText.replace(/[\n\r]+/g, ' ').replace(/,/g, ';');
+                rowData.push(`"${text}"`);
+            }
+        });
+        if (rowData.length > 0) {
+            csv.push(rowData.join(','));
+        }
+    });
+
+    const csvContent = csv.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fee_collection_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+}
+</script>
+{% endblock %}

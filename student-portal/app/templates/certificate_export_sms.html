@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate - {{ enrollment.course.title if enrollment.course else 'SMS Staff Certification' }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600&family=Cormorant:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --navy: #1e3a5f;
+            --navy-deep: #132843;
+            --navy-light: #2a4f7a;
+            --burgundy: #7b2d3b;
+            --burgundy-light: #9a3a4c;
+            --gold: #c5a55a;
+            --gold-light: #d4bb7c;
+            --gold-dark: #a8893e;
+            --parchment: #faf8f2;
+            --parchment-dark: #f0ece0;
+            --ink: #1a1a2e;
+            --ink-light: #3d3d56;
+            --ink-muted: #6b6b80;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--navy-deep);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        /* ═══ Print Controls ═══ */
+        .print-controls {
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+        }
+        .ctrl-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.75rem;
+            border-radius: 50px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s;
+        }
+        .ctrl-btn-download {
+            background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(197, 165, 90, 0.4);
+        }
+        .ctrl-btn-download:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(197, 165, 90, 0.5); }
+        .ctrl-btn-print {
+            background: linear-gradient(135deg, var(--navy), var(--navy-light));
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(30, 58, 95, 0.4);
+        }
+        .ctrl-btn-print:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(30, 58, 95, 0.5); }
+        .ctrl-btn-back {
+            background: rgba(255,255,255,0.08);
+            color: #94a3b8;
+            border: 1px solid rgba(255,255,255,0.12);
+        }
+        .ctrl-btn-back:hover { background: rgba(255,255,255,0.14); color: #fff; }
+
+        /* ═══════════════════════════════════════════
+           CERTIFICATE CANVAS
+        ═══════════════════════════════════════════ */
+        .cert-canvas {
+            width: 297mm;
+            height: 210mm;
+            background: var(--parchment);
+            box-shadow: 0 30px 100px rgba(0,0,0,0.6);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cert-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ═══ Background Textures ═══ */
+        .cert-bg-parchment {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse at 20% 20%, rgba(197, 165, 90, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(123, 45, 59, 0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 0%, rgba(30, 58, 95, 0.03) 0%, transparent 40%);
+        }
+
+        /* Crosshatch watermark */
+        .cert-crosshatch {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.018;
+            background-image:
+                repeating-linear-gradient(45deg, var(--navy) 0px, transparent 1px, transparent 6px),
+                repeating-linear-gradient(-45deg, var(--navy) 0px, transparent 1px, transparent 6px);
+        }
+
+        /* Institutional watermark */
+        .cert-watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-20deg);
+            font-family: 'Playfair Display', serif;
+            font-size: 4.5rem;
+            font-weight: 800;
+            color: rgba(30, 58, 95, 0.022);
+            letter-spacing: 14px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        /* ═══ Border System ═══ */
+        .cert-border-outer {
+            position: absolute;
+            top: 5mm; left: 5mm; right: 5mm; bottom: 5mm;
+            border: 3px solid var(--navy);
+            pointer-events: none;
+        }
+        .cert-border-inner {
+            position: absolute;
+            top: 8mm; left: 8mm; right: 8mm; bottom: 8mm;
+            border: 1.25px solid var(--navy);
+            pointer-events: none;
+        }
+        .cert-border-gold-rule {
+            position: absolute;
+            top: 6.5mm; left: 6.5mm; right: 6.5mm; bottom: 6.5mm;
+            border: 0.5px solid var(--gold);
+            pointer-events: none;
+            opacity: 0.5;
+        }
+
+        /* ═══ Corner Flourishes ═══ */
+        .flourish {
+            position: absolute;
+            width: 36mm;
+            height: 36mm;
+            pointer-events: none;
+        }
+        .flourish svg { width: 100%; height: 100%; }
+        .fl-tl { top: 5mm; left: 5mm; }
+        .fl-tr { top: 5mm; right: 5mm; transform: scaleX(-1); }
+        .fl-bl { bottom: 5mm; left: 5mm; transform: scaleY(-1); }
+        .fl-br { bottom: 5mm; right: 5mm; transform: scale(-1, -1); }
+
+        /* ═══ Navy Top Band ═══ */
+        .cert-top-band {
+            position: absolute;
+            top: 8mm;
+            left: 8mm;
+            right: 8mm;
+            height: 2.5mm;
+            background: linear-gradient(90deg,
+                transparent 0%,
+                var(--navy) 8%,
+                var(--navy) 42%,
+                var(--gold) 42%,
+                var(--gold) 43.5%,
+                var(--burgundy) 43.5%,
+                var(--burgundy) 56.5%,
+                var(--gold) 56.5%,
+                var(--gold) 58%,
+                var(--navy) 58%,
+                var(--navy) 92%,
+                transparent 100%
+            );
+            z-index: 2;
+        }
+
+        /* ═══ Header ═══ */
+        .cert-header {
+            padding: 18mm 20mm 4mm;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .cert-institution {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 4mm;
+        }
+
+        /* School Shield Crest */
+        .cert-crest {
+            width: 62px;
+            height: 72px;
+            flex-shrink: 0;
+        }
+
+        .cert-inst-text {
+            text-align: left;
+        }
+
+        .cert-school-name {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--navy);
+            letter-spacing: 0.5px;
+            line-height: 1.15;
+        }
+
+        .cert-school-motto {
+            font-family: 'Cormorant', serif;
+            font-size: 0.7rem;
+            font-weight: 500;
+            font-style: italic;
+            color: var(--burgundy);
+            letter-spacing: 2px;
+            margin-top: 1px;
+        }
+
+        .cert-partnership {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.55rem;
+            font-weight: 500;
+            color: var(--ink-muted);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-top: 3px;
+        }
+
+        /* Decorative divider */
+        .cert-divider {
+            width: 100mm;
+            margin: 4mm auto;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .cert-divider::before,
+        .cert-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--gold-dark), transparent);
+        }
+        .cert-divider-diamond {
+            width: 8px;
+            height: 8px;
+            background: var(--gold);
+            transform: rotate(45deg);
+            flex-shrink: 0;
+        }
+
+        /* ═══ Title ═══ */
+        .cert-title-block {
+            text-align: center;
+            margin-bottom: 2mm;
+        }
+
+        .cert-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.4rem;
+            font-weight: 700;
+            color: var(--navy);
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            line-height: 1;
+            margin-bottom: 1mm;
+        }
+
+        .cert-title-accent {
+            font-family: 'Cormorant', serif;
+            font-size: 1.25rem;
+            font-weight: 400;
+            font-style: italic;
+            color: var(--burgundy);
+            letter-spacing: 4px;
+        }
+
+        /* ═══ Body ═══ */
+        .cert-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0 30mm;
+            position: relative;
+            z-index: 2;
+        }
+
+        .cert-preamble {
+            font-family: 'Cormorant', serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--ink-muted);
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-bottom: 3mm;
+        }
+
+        .cert-recipient {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--ink);
+            line-height: 1.15;
+            margin-bottom: 2mm;
+            position: relative;
+            display: inline-block;
+        }
+        .cert-recipient::after {
+            content: '';
+            position: absolute;
+            bottom: -2mm;
+            left: 5%;
+            right: 5%;
+            height: 1.5px;
+            background: linear-gradient(90deg, transparent, var(--gold), var(--gold), transparent);
+        }
+
+        .cert-description {
+            font-family: 'Libre Baskerville', serif;
+            font-size: 0.72rem;
+            font-weight: 400;
+            color: var(--ink-light);
+            line-height: 1.9;
+            margin: 5mm 0 4mm;
+            max-width: 500px;
+        }
+
+        .cert-course-badge {
+            display: inline-block;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--navy);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            padding: 3mm 8mm;
+            background: linear-gradient(135deg, rgba(30,58,95,0.06), rgba(30,58,95,0.02));
+            border: 1px solid rgba(30,58,95,0.12);
+            border-left: 3px solid var(--burgundy);
+            border-right: 3px solid var(--burgundy);
+            margin-bottom: 4mm;
+        }
+
+        .cert-completion-date {
+            font-family: 'Libre Baskerville', serif;
+            font-size: 0.72rem;
+            color: var(--ink-light);
+            margin-top: 2mm;
+        }
+        .cert-completion-date strong {
+            color: var(--ink);
+            font-weight: 700;
+        }
+
+        /* Merit badge */
+        .cert-merit-badge {
+            font-family: 'Cormorant', serif;
+            font-size: 1.15rem;
+            font-weight: 600;
+            font-style: italic;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: 2mm;
+            padding: 1.5mm 8mm;
+        }
+        .cert-merit-badge.distinction {
+            color: var(--gold-dark);
+        }
+        .cert-merit-badge.merit {
+            color: var(--navy);
+        }
+        .cert-merit-badge.credit {
+            color: var(--burgundy);
+        }
+
+        /* ═══ Footer ═══ */
+        .cert-footer {
+            padding: 4mm 28mm 18mm;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            position: relative;
+            z-index: 2;
+        }
+
+        .cert-sig {
+            text-align: center;
+            min-width: 55mm;
+        }
+        .cert-sig-line-wrap {
+            position: relative;
+            width: 55mm;
+            height: 0;
+        }
+        .cert-sig-line-wrap img.sig-img {
+            position: absolute;
+            bottom: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            height: 200px;
+            width: auto;
+            pointer-events: none;
+        }
+        .cert-sig-line {
+            width: 55mm;
+            height: 0;
+            border-top: 1.5px solid var(--navy);
+            margin-bottom: 2mm;
+            opacity: 0.3;
+            position: relative;
+            z-index: 1;
+        }
+        .cert-sig-name {
+            font-family: 'Playfair Display', serif;
+            font-weight: 600;
+            font-size: 0.75rem;
+            color: var(--ink);
+        }
+        .cert-sig-role {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.55rem;
+            color: var(--ink-muted);
+            font-weight: 500;
+            margin-top: 0.5mm;
+        }
+
+        .cert-id-line {
+            position: absolute;
+            bottom: 10mm;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.5rem;
+            font-weight: 500;
+            color: var(--ink-muted);
+            letter-spacing: 1px;
+            z-index: 2;
+        }
+
+        /* ═══ School Seal ═══ */
+        .cert-seal {
+            position: absolute;
+            bottom: 16mm;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 84px;
+            height: 84px;
+            z-index: 3;
+        }
+        .cert-seal-outer {
+            width: 84px;
+            height: 84px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, var(--navy) 0%, var(--navy-deep) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow:
+                0 4px 20px rgba(30, 58, 95, 0.4),
+                inset 0 1px 0 rgba(255,255,255,0.1);
+            position: relative;
+        }
+        .cert-seal-outer::before {
+            content: '';
+            position: absolute;
+            inset: -5px;
+            border-radius: 50%;
+            background: conic-gradient(
+                from 0deg,
+                var(--gold) 0deg, transparent 12deg,
+                transparent 30deg, var(--gold) 30deg, transparent 42deg,
+                transparent 60deg, var(--gold) 60deg, transparent 72deg,
+                transparent 90deg, var(--gold) 90deg, transparent 102deg,
+                transparent 120deg, var(--gold) 120deg, transparent 132deg,
+                transparent 150deg, var(--gold) 150deg, transparent 162deg,
+                transparent 180deg, var(--gold) 180deg, transparent 192deg,
+                transparent 210deg, var(--gold) 210deg, transparent 222deg,
+                transparent 240deg, var(--gold) 240deg, transparent 252deg,
+                transparent 270deg, var(--gold) 270deg, transparent 282deg,
+                transparent 300deg, var(--gold) 300deg, transparent 312deg,
+                transparent 330deg, var(--gold) 330deg, transparent 342deg,
+                transparent 360deg
+            );
+            opacity: 0.5;
+            z-index: -1;
+        }
+        .cert-seal-ring {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(197, 165, 90, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .cert-seal-core {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            border: 1px dashed rgba(197, 165, 90, 0.35);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--gold-light);
+        }
+        .cert-seal-shield {
+            width: 22px;
+            height: 22px;
+            margin-bottom: 2px;
+        }
+        .cert-seal-shield svg { width: 100%; height: 100%; }
+        .cert-seal-text {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.35rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: rgba(255,255,255,0.85);
+        }
+        .cert-seal-year {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.4rem;
+            font-weight: 600;
+            color: var(--gold-light);
+            opacity: 0.8;
+        }
+
+        /* ═══ Bottom Band ═══ */
+        .cert-bottom-band {
+            position: absolute;
+            bottom: 8mm;
+            left: 8mm;
+            right: 8mm;
+            height: 2px;
+            background: linear-gradient(90deg,
+                transparent 0%,
+                var(--navy) 10%,
+                var(--navy) 45%,
+                var(--gold) 48%,
+                var(--burgundy) 50%,
+                var(--gold) 52%,
+                var(--navy) 55%,
+                var(--navy) 90%,
+                transparent 100%
+            );
+            z-index: 2;
+        }
+
+        /* ═══ Print ═══ */
+        @media print {
+            body { background: none; padding: 0; }
+            .print-controls { display: none !important; }
+            .cert-canvas { box-shadow: none; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="print-controls">
+        <button class="ctrl-btn ctrl-btn-download" onclick="downloadPDF()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download PDF
+        </button>
+        <button class="ctrl-btn ctrl-btn-print" onclick="window.print()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            Print
+        </button>
+        <a href="{{ url_for('main.certificates') }}" class="ctrl-btn ctrl-btn-back">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            Back
+        </a>
+    </div>
+
+    <div class="cert-canvas">
+        <div class="cert-inner">
+            <!-- Background layers -->
+            <div class="cert-bg-parchment"></div>
+            <div class="cert-crosshatch"></div>
+            <div class="cert-watermark">CodeSync</div>
+
+            <!-- Border system -->
+            <div class="cert-border-outer"></div>
+            <div class="cert-border-gold-rule"></div>
+            <div class="cert-border-inner"></div>
+
+            <!-- Top decorative band -->
+            <div class="cert-top-band"></div>
+
+            <!-- Corner Flourishes -->
+            <div class="flourish fl-tl">
+                <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M6 6 L6 50" stroke="#1e3a5f" stroke-width="2"/>
+                    <path d="M6 6 L50 6" stroke="#1e3a5f" stroke-width="2"/>
+                    <path d="M6 6 L6 30 Q6 6 30 6" fill="rgba(30,58,95,0.04)"/>
+                    <path d="M14 6 L14 24 Q14 14 24 14 L42 14" stroke="#c5a55a" stroke-width="0.75" fill="none"/>
+                    <path d="M6 14 L24 14 Q14 14 14 24 L14 42" stroke="#c5a55a" stroke-width="0.75" fill="none" opacity="0.5"/>
+                    <circle cx="6" cy="6" r="3" fill="#c5a55a"/>
+                    <circle cx="6" cy="6" r="1.5" fill="#7b2d3b"/>
+                    <path d="M22 6 L22 10" stroke="#1e3a5f" stroke-width="0.5" opacity="0.4"/>
+                    <path d="M6 22 L10 22" stroke="#1e3a5f" stroke-width="0.5" opacity="0.4"/>
+                </svg>
+            </div>
+            <div class="flourish fl-tr">
+                <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M6 6 L6 50" stroke="#1e3a5f" stroke-width="2"/>
+                    <path d="M6 6 L50 6" stroke="#1e3a5f" stroke-width="2"/>
+                    <path d="M6 6 L6 30 Q6 6 30 6" fill="rgba(30,58,95,0.04)"/>
+                    <path d="M14 6 L14 24 Q14 14 24 14 L42 14" stroke="#c5a55a" stroke-width="0.75" fill="none"/>
+                    <path d="M6 14 L24 14 Q14 14 14 24 L14 42" stroke="#c5a55a" stroke-width="0.75" fill="none" opacity="0.5"/>
+                    <circle cx="6" cy="6" r="3" fill="#c5a55a"/>
+                    <circle cx="6" cy="6" r="1.5" fill="#7b2d3b"/>
+                    <path d="M22 6 L22 10" stroke="#1e3a5f" stroke-width="0.5" opacity="0.4"/>
+                    <path d="M6 22 L10 22" stroke="#1e3a5f" stroke-width="0.5" opacity="0.4"/>
+                </svg>
+            </div>
+            <div class="flourish fl-bl">
+                <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M6 6 L6 50" stroke="#1e3a5f" stroke-width="2"/>
+                    <path d="M6 6 L50 6" stroke="#1e3a5f" stroke-width="2"/>
+                    <path d="M6 6 L6 30 Q6 6 30 6" fill="rgba(30,58,95,0.04)"/>
+                    <path d="M14 6 L14 24 Q14 14 24 14 L42 14" stroke="#c5a55a" stroke-width="0.75" fill="none"/>
+                    <path d="M6 14 L24 14 Q14 14 14 24 L14 42" stroke="#c5a55a" stroke-width="0.75" fill="none" opacity="0.5"/>
+                    <circle cx="6" cy="6" r="3" fill="#c5a55a"/>
+                    <circle cx="6" cy="6" r="1.5" fill="#7b2d3b"/>
+                    <path d="M22 6 L22 10" stroke="#1e3a5f" stroke-width="0.5" opacity="0.4"/>
+                    <path d="M6 22 L10 22" stroke="#1e3a5f" stroke-width="0.5" opacity="0.4"/>
+                </svg>
+            </div>
+            <div class="flourish fl-br">
+                <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M6 6 L6 50" stroke="#1e3a5f" stroke-width="2"/>
+                    <path d="M6 6 L50 6" stroke="#1e3a5f" stroke-width="2"/>
+                    <path d="M6 6 L6 30 Q6 6 30 6" fill="rgba(30,58,95,0.04)"/>
+                    <path d="M14 6 L14 24 Q14 14 24 14 L42 14" stroke="#c5a55a" stroke-width="0.75" fill="none"/>
+                    <path d="M6 14 L24 14 Q14 14 14 24 L14 42" stroke="#c5a55a" stroke-width="0.75" fill="none" opacity="0.5"/>
+                    <circle cx="6" cy="6" r="3" fill="#c5a55a"/>
+                    <circle cx="6" cy="6" r="1.5" fill="#7b2d3b"/>
+                    <path d="M22 6 L22 10" stroke="#1e3a5f" stroke-width="0.5" opacity="0.4"/>
+                    <path d="M6 22 L10 22" stroke="#1e3a5f" stroke-width="0.5" opacity="0.4"/>
+                </svg>
+            </div>
+
+            <!-- Header -->
+            <div class="cert-header">
+                <div class="cert-institution">
+                    <!-- CodeSync Technologies Logo -->
+                    <div class="cert-crest">
+                        <svg viewBox="0 0 62 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Shield shape -->
+                            <path d="M31 2 L58 14 L58 38 Q58 58 31 70 Q4 58 4 38 L4 14 Z"
+                                  fill="var(--navy)" stroke="var(--gold)" stroke-width="1.5"/>
+                            <!-- Inner shield -->
+                            <path d="M31 8 L52 18 L52 36 Q52 52 31 63 Q10 52 10 36 L10 18 Z"
+                                  fill="none" stroke="var(--gold)" stroke-width="0.5" opacity="0.5"/>
+                            <!-- CS monogram -->
+                            <text x="31" y="42" text-anchor="middle" font-family="Montserrat, sans-serif"
+                                  font-weight="800" font-size="22" fill="var(--gold)" letter-spacing="-1">CT</text>
+                            <!-- Top accent -->
+                            <path d="M24 16 L31 11 L38 16" stroke="var(--gold)" stroke-width="1" fill="none" opacity="0.8"/>
+                            <circle cx="31" cy="11" r="1.5" fill="var(--gold)" opacity="0.8"/>
+                        </svg>
+                    </div>
+                    <div class="cert-inst-text">
+                        <div class="cert-school-name">CodeSync Technologies</div>
+                        <div class="cert-school-motto">&ldquo;Transforming Zambia&rsquo;s Digital Future&rdquo;</div>
+                        <div class="cert-partnership">In partnership with St. Francis of Assisi School</div>
+                    </div>
+                </div>
+
+                <div class="cert-divider">
+                    <div class="cert-divider-diamond"></div>
+                </div>
+
+                <div class="cert-title-block">
+                    <h1 class="cert-title">Certificate</h1>
+                    <p class="cert-title-accent">of Proficiency</p>
+                </div>
+            </div>
+
+            <!-- Body -->
+            <div class="cert-body">
+                <p class="cert-preamble">This is to certify that</p>
+                <h2 class="cert-recipient">{{ user.first_name }} {{ user.last_name }}</h2>
+                <p class="cert-description">
+                    has successfully completed all required modules, assessments, and evaluations
+                    for the Teacher Portal Training Programme, demonstrating proficiency in the
+                </p>
+                <div class="cert-course-badge">{{ enrollment.course.title if enrollment.course else 'SMS Staff Certification' }}</div>
+                <p class="cert-completion-date">
+                    Awarded on <strong>{{ enrollment.completed_at[:10] if enrollment.completed_at else 'N/A' }}</strong>
+                </p>
+
+                {% if ca_score and ca_score.final_grade %}
+                    {% set grade = ca_score.final_grade|float %}
+                    {% if grade >= 80 %}
+                    <div class="cert-merit-badge distinction">With Distinction</div>
+                    {% elif grade >= 70 %}
+                    <div class="cert-merit-badge merit">With Merit</div>
+                    {% elif grade >= 60 %}
+                    <div class="cert-merit-badge credit">With Credit</div>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            <!-- Footer -->
+            <div class="cert-footer">
+                <div class="cert-sig">
+                    <div class="cert-sig-line-wrap">
+                        <img src="{{ url_for('static', filename='images/signature_francis.png') }}" alt="Signature" class="sig-img">
+                    </div>
+                    <div class="cert-sig-line"></div>
+                    <div class="cert-sig-name">Francis Mulenga</div>
+                    <div class="cert-sig-role">Director, St. Francis of Assisi</div>
+                </div>
+
+                <div class="cert-sig">
+                    <div class="cert-sig-line-wrap">
+                        <img src="{{ url_for('static', filename='images/signature_blessmore.png') }}" alt="Signature" class="sig-img">
+                    </div>
+                    <div class="cert-sig-line"></div>
+                    <div class="cert-sig-name">Blessmore Mulenga</div>
+                    <div class="cert-sig-role">Director, CodeSync Academy</div>
+                </div>
+            </div>
+
+            <!-- Certificate ID -->
+            <div class="cert-id-line">
+                Certificate No: SFA-{{ enrollment.id[:8]|upper if enrollment.id else 'N/A' }}
+            </div>
+
+            <!-- Bottom band -->
+            <div class="cert-bottom-band"></div>
+
+            <!-- School Seal -->
+            <div class="cert-seal">
+                <div class="cert-seal-outer">
+                    <div class="cert-seal-ring">
+                        <div class="cert-seal-core">
+                            <div class="cert-seal-shield">
+                                <svg viewBox="0 0 24 28" fill="none">
+                                    <path d="M12 1 L23 6 L23 15 Q23 24 12 27 Q1 24 1 15 L1 6 Z"
+                                          fill="none" stroke="currentColor" stroke-width="1.25"/>
+                                    <line x1="12" y1="7" x2="12" y2="22" stroke="currentColor" stroke-width="0.75" opacity="0.6"/>
+                                    <line x1="6" y1="13" x2="18" y2="13" stroke="currentColor" stroke-width="0.75" opacity="0.6"/>
+                                </svg>
+                            </div>
+                            <span class="cert-seal-text">Certified</span>
+                            <span class="cert-seal-year">{{ enrollment.completed_at[:4] if enrollment.completed_at else '2026' }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+    function downloadPDF() {
+        const btn = document.querySelector('.ctrl-btn-download');
+        const origText = btn.innerHTML;
+        btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" stroke-dasharray="30" stroke-dashoffset="0"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></circle></svg> Generating...';
+        btn.disabled = true;
+
+        const canvas = document.querySelector('.cert-canvas');
+        const controls = document.querySelector('.print-controls');
+        controls.style.display = 'none';
+
+        html2canvas(canvas, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: null,
+            width: canvas.scrollWidth,
+            height: canvas.scrollHeight
+        }).then(function(c) {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            const imgData = c.toDataURL('image/png');
+            pdf.addImage(imgData, 'PNG', 0, 0, 297, 210);
+            pdf.save('Certificate-SMS-Staff-Certification.pdf');
+            controls.style.display = 'flex';
+            btn.innerHTML = origText;
+            btn.disabled = false;
+        }).catch(function(err) {
+            controls.style.display = 'flex';
+            btn.innerHTML = origText;
+            btn.disabled = false;
+            window.print();
+        });
+    }
+    </script>
+</body>
+</html>

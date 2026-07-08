@@ -1,0 +1,526 @@
+{% extends "base.html" %}
+{% block title %}Practical Exercises - {{ enrollment.course.title if enrollment.course else 'Course' }}{% endblock %}
+{% block page_title %}Practical Exercises{% endblock %}
+
+{% block content %}
+<div class="exercises-container">
+    <!-- Header -->
+    <div class="exercises-header">
+        <a href="{{ url_for('main.course_view', enrollment_id=enrollment.id) }}" class="back-link">
+            <i class="bi bi-arrow-left"></i> Back to Course
+        </a>
+        <h1><i class="bi bi-file-earmark-code"></i> Practical Exercises</h1>
+        <p class="text-muted">{{ enrollment.course.title if enrollment.course else 'Course' }}</p>
+    </div>
+
+    {% if exercises %}
+    <!-- Progress Summary -->
+    <div class="exercises-summary">
+        {% set completed = exercises|selectattr('submission')|selectattr('submission.status', 'equalto', 'graded')|list|length %}
+        {% set submitted = exercises|selectattr('submission')|list|length %}
+        <div class="summary-card">
+            <div class="summary-icon"><i class="bi bi-collection"></i></div>
+            <div class="summary-info">
+                <span class="summary-value">{{ exercises|length }}</span>
+                <span class="summary-label">Total Exercises</span>
+            </div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-icon pending"><i class="bi bi-upload"></i></div>
+            <div class="summary-info">
+                <span class="summary-value">{{ submitted }}</span>
+                <span class="summary-label">Submitted</span>
+            </div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-icon success"><i class="bi bi-check-circle"></i></div>
+            <div class="summary-info">
+                <span class="summary-value">{{ completed }}</span>
+                <span class="summary-label">Graded</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exercises List -->
+    <div class="exercises-list">
+        {% for exercise in exercises %}
+        <div class="exercise-card {% if exercise.submission %}has-submission{% endif %} {% if exercise.submission and exercise.submission.status == 'graded' %}graded{% endif %} {% if exercise.is_locked %}locked{% endif %}">
+            <div class="exercise-status-indicator">
+                {% if exercise.is_locked %}
+                <i class="bi bi-lock-fill"></i>
+                {% elif exercise.submission and exercise.submission.status == 'graded' %}
+                <i class="bi bi-check-circle-fill"></i>
+                {% elif exercise.submission %}
+                <i class="bi bi-hourglass-split"></i>
+                {% else %}
+                <i class="bi bi-circle"></i>
+                {% endif %}
+            </div>
+
+            <div class="exercise-content">
+                <div class="exercise-header">
+                    <h3>{{ exercise.title }}</h3>
+                    <div class="exercise-badges">
+                        {% if exercise.is_locked %}
+                        <span class="badge badge-locked">
+                            {% if exercise.unlock_type == 'scheduled' %}
+                            <i class="bi bi-calendar-event"></i> Scheduled
+                            {% elif exercise.unlock_type == 'prerequisite' %}
+                            <i class="bi bi-diagram-3"></i> Prerequisite
+                            {% else %}
+                            <i class="bi bi-lock-fill"></i> Locked
+                            {% endif %}
+                        </span>
+                        {% endif %}
+                        {% if exercise.is_required %}
+                        <span class="badge badge-required">Required</span>
+                        {% else %}
+                        <span class="badge badge-optional">Optional</span>
+                        {% endif %}
+                        <span class="badge badge-score">{{ exercise.max_score }} pts</span>
+                    </div>
+                </div>
+
+                <p class="exercise-description">{{ exercise.description or 'No description provided' }}</p>
+
+                <div class="exercise-meta">
+                    {% if exercise.due_date %}
+                    <span class="meta-item">
+                        <i class="bi bi-calendar-event"></i>
+                        Due: {{ exercise.due_date[:10] }}
+                    </span>
+                    {% endif %}
+                    <span class="meta-item">
+                        <i class="bi bi-percent"></i>
+                        Weight: {{ exercise.weight_percentage }}% of CA
+                    </span>
+                </div>
+
+                {% if exercise.submission %}
+                <div class="submission-status">
+                    {% if exercise.submission.status == 'graded' %}
+                    <div class="grade-display">
+                        <span class="grade-value {% if exercise.submission.score >= exercise.max_score * 0.5 %}pass{% else %}fail{% endif %}">
+                            {{ exercise.submission.score }} / {{ exercise.max_score }}
+                        </span>
+                        <span class="grade-percentage">
+                            ({{ ((exercise.submission.score / exercise.max_score) * 100)|round(0)|int }}%)
+                        </span>
+                    </div>
+                    {% else %}
+                    <span class="status-pending">
+                        <i class="bi bi-clock"></i> Submitted - Awaiting Grade
+                    </span>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="exercise-actions">
+                {% if exercise.is_locked %}
+                <div class="locked-info">
+                    <span class="btn-exercise btn-locked">
+                        <i class="bi bi-lock-fill"></i> Locked
+                    </span>
+                    {% if exercise.lock_reason %}
+                    <small class="lock-reason">{{ exercise.lock_reason }}</small>
+                    {% endif %}
+                </div>
+                {% else %}
+                <a href="{{ url_for('main.exercise_detail', enrollment_id=enrollment.id, exercise_id=exercise.id) }}"
+                   class="btn-exercise {% if not exercise.submission %}btn-start{% else %}btn-view{% endif %}">
+                    {% if not exercise.submission %}
+                    <i class="bi bi-play-fill"></i> Start
+                    {% elif exercise.submission.status == 'graded' %}
+                    <i class="bi bi-eye"></i> View
+                    {% else %}
+                    <i class="bi bi-pencil"></i> Edit
+                    {% endif %}
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    <div class="empty-exercises">
+        <div class="empty-icon">
+            <i class="bi bi-file-earmark-code"></i>
+        </div>
+        <h2>No Exercises Yet</h2>
+        <p>There are no practical exercises available for this course at the moment.</p>
+        <a href="{{ url_for('main.course_view', enrollment_id=enrollment.id) }}" class="btn-cs btn-primary-cs">
+            <i class="bi bi-arrow-left"></i> Back to Course
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.exercises-container {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.exercises-header {
+    margin-bottom: 2rem;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--primary);
+    font-size: 0.875rem;
+    text-decoration: none;
+    margin-bottom: 0.5rem;
+}
+
+.exercises-header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.exercises-header h1 i {
+    color: var(--primary);
+}
+
+/* Summary Cards */
+.exercises-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.summary-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.summary-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #e0f2fe;
+    color: #0284c7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.summary-icon.pending {
+    background: #fef3c7;
+    color: #d97706;
+}
+
+.summary-icon.success {
+    background: #d1fae5;
+    color: #059669;
+}
+
+.summary-value {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.summary-label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+/* Exercise Cards */
+.exercises-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.exercise-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.25rem;
+    display: flex;
+    gap: 1rem;
+    transition: all 0.2s;
+}
+
+.exercise-card:hover {
+    border-color: var(--primary);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.exercise-card.graded {
+    border-left: 4px solid var(--success);
+}
+
+.exercise-card.has-submission:not(.graded) {
+    border-left: 4px solid #f59e0b;
+}
+
+.exercise-card.locked {
+    border-left: 4px solid #dc2626;
+    opacity: 0.8;
+    background: #fef2f2;
+}
+
+.exercise-card.locked .exercise-status-indicator {
+    color: #dc2626;
+}
+
+.exercise-status-indicator {
+    font-size: 1.25rem;
+    color: var(--text-muted);
+}
+
+.exercise-card.graded .exercise-status-indicator {
+    color: var(--success);
+}
+
+.exercise-card.has-submission:not(.graded) .exercise-status-indicator {
+    color: #f59e0b;
+}
+
+.exercise-content {
+    flex: 1;
+}
+
+.exercise-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.exercise-header h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.exercise-badges {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.badge-required {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.badge-optional {
+    background: #e0f2fe;
+    color: #0284c7;
+}
+
+.badge-score {
+    background: #f3f4f6;
+    color: #4b5563;
+}
+
+.badge-locked {
+    background: #fecaca;
+    color: #dc2626;
+}
+
+.exercise-description {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    margin: 0 0 0.75rem 0;
+    line-height: 1.5;
+}
+
+.exercise-meta {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.meta-item {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.submission-status {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.grade-display {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.grade-value {
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.grade-value.pass {
+    color: var(--success);
+}
+
+.grade-value.fail {
+    color: var(--danger);
+}
+
+.grade-percentage {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.status-pending {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: #d97706;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.exercise-actions {
+    display: flex;
+    align-items: center;
+}
+
+.btn-exercise {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.btn-start {
+    background: var(--primary);
+    color: #fff;
+}
+
+.btn-start:hover {
+    background: var(--primary-dark);
+    color: #fff;
+}
+
+.btn-view {
+    background: #f3f4f6;
+    color: #4b5563;
+}
+
+.btn-view:hover {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.btn-locked {
+    background: #fecaca;
+    color: #dc2626;
+    cursor: not-allowed;
+}
+
+.locked-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+}
+
+.lock-reason {
+    color: #6b7280;
+    font-size: 0.75rem;
+    text-align: right;
+    max-width: 150px;
+}
+
+/* Empty State */
+.empty-exercises {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: var(--card-bg);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
+
+.empty-icon {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 1.5rem;
+    background: var(--primary-light);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.empty-icon i {
+    font-size: 2.5rem;
+    color: var(--primary);
+}
+
+.empty-exercises h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.empty-exercises p {
+    color: var(--text-secondary);
+    margin-bottom: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .exercises-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .exercise-card {
+        flex-direction: column;
+    }
+
+    .exercise-header {
+        flex-direction: column;
+    }
+
+    .exercise-actions {
+        width: 100%;
+    }
+
+    .btn-exercise {
+        width: 100%;
+        justify-content: center;
+    }
+}
+</style>
+{% endblock %}

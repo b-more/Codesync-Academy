@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}Submissions - {{ exercise.title }}{% endblock %}
+{% block page_title %}Exercise Submissions{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.practical_exercises_list') }}">Practical Exercises</a></li>
+            <li class="breadcrumb-item active">Submissions</li>
+        </ol>
+    </nav>
+</div>
+
+<!-- Exercise Info Card -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h5 class="mb-1">{{ exercise.title }}</h5>
+                <p class="text-muted mb-2">{{ exercise.description or 'No description' }}</p>
+                <div class="d-flex gap-3">
+                    <span class="badge bg-secondary">Max: {{ exercise.max_score }} pts</span>
+                    <span class="badge bg-info">Weight: {{ exercise.weight_percentage }}%</span>
+                    {% if exercise.due_date %}
+                    <span class="badge bg-warning text-dark">Due: {{ exercise.due_date[:10] }}</span>
+                    {% endif %}
+                    {% if exercise.exercise_file_url %}
+                    <a href="{{ exercise.exercise_file_url }}" class="badge bg-primary text-decoration-none" target="_blank">
+                        <i class="bi bi-download me-1"></i> Download Exercise File
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="{{ url_for('main.edit_practical_exercise', exercise_id=exercise.id) }}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-pencil me-1"></i> Edit Exercise
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card primary">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1 small">Total</h6>
+                        <h4 class="mb-0">{{ stats.total }}</h4>
+                    </div>
+                    <i class="bi bi-inbox text-primary fs-3 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card warning">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1 small">Pending Review</h6>
+                        <h4 class="mb-0">{{ stats.pending }}</h4>
+                    </div>
+                    <i class="bi bi-hourglass-split text-warning fs-3 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card success">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1 small">Graded</h6>
+                        <h4 class="mb-0">{{ stats.graded }}</h4>
+                    </div>
+                    <i class="bi bi-check-circle text-success fs-3 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card info">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1 small">Late</h6>
+                        <h4 class="mb-0">{{ stats.late }}</h4>
+                    </div>
+                    <i class="bi bi-clock-history text-info fs-3 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter -->
+<div class="card mb-4">
+    <div class="card-body py-2">
+        <form method="GET" class="row g-2 align-items-center">
+            <div class="col-auto">
+                <label class="col-form-label">Filter:</label>
+            </div>
+            <div class="col-auto">
+                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">All Submissions</option>
+                    <option value="submitted" {% if current_status == 'submitted' %}selected{% endif %}>Pending Review</option>
+                    <option value="graded" {% if current_status == 'graded' %}selected{% endif %}>Graded</option>
+                </select>
+            </div>
+            {% if current_status %}
+            <div class="col-auto">
+                <a href="{{ url_for('main.exercise_submissions', exercise_id=exercise.id) }}" class="btn btn-sm btn-outline-secondary">
+                    Clear Filter
+                </a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- Submissions List -->
+{% if submissions %}
+<div class="card">
+    <div class="card-header bg-white">
+        <h6 class="mb-0">Student Submissions</h6>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Student</th>
+                    <th>Submitted</th>
+                    <th>File</th>
+                    <th>Status</th>
+                    <th>Score</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sub in submissions %}
+                <tr class="{% if sub.status == 'submitted' %}table-warning{% endif %}">
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="avatar-circle me-2">
+                                {{ (sub.student_name or 'U')[0] | upper }}
+                            </div>
+                            <div>
+                                <strong>{{ sub.student_name or 'Unknown' }}</strong>
+                                <br><small class="text-muted">{{ sub.student_email or '' }}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <small>
+                            {{ sub.submitted_at[:10] if sub.submitted_at else 'N/A' }}
+                            <br>
+                            {{ sub.submitted_at[11:16] if sub.submitted_at else '' }}
+                        </small>
+                        {% if sub.is_late %}
+                        <span class="badge bg-danger ms-1">Late</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if sub.submission_file_url %}
+                        <a href="{{ sub.submission_file_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-download me-1"></i>
+                            {{ sub.submission_file_name[:20] if sub.submission_file_name else 'Download' }}{% if sub.submission_file_name and sub.submission_file_name|length > 20 %}...{% endif %}
+                        </a>
+                        {% else %}
+                        <span class="text-muted">No file</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if sub.status == 'submitted' %}
+                        <span class="badge bg-warning text-dark">Pending Review</span>
+                        {% elif sub.status == 'graded' %}
+                        <span class="badge bg-success">Graded</span>
+                        {% else %}
+                        <span class="badge bg-secondary">{{ sub.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if sub.score is not none %}
+                        <strong class="{% if sub.score >= exercise.max_score * 0.5 %}text-success{% else %}text-danger{% endif %}">
+                            {{ sub.score }} / {{ exercise.max_score }}
+                        </strong>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('main.grade_submission', submission_id=sub.id) }}"
+                           class="btn btn-sm {% if sub.status == 'submitted' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                            {% if sub.status == 'submitted' %}
+                            <i class="bi bi-pencil-square me-1"></i> Grade
+                            {% else %}
+                            <i class="bi bi-eye me-1"></i> View
+                            {% endif %}
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-inbox fs-1 text-muted"></i>
+        <h5 class="mt-3">No Submissions Yet</h5>
+        <p class="text-muted">Students haven't submitted work for this exercise yet.</p>
+    </div>
+</div>
+{% endif %}
+
+<style>
+.avatar-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block page_title %}Course Details{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.courses') }}">Courses</a></li>
+                <li class="breadcrumb-item active">{{ course.title }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Course Info -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="position-relative">
+                {% if course.thumbnail %}
+                <img src="{{ course.thumbnail }}" class="card-img-top" style="height: 300px; object-fit: cover;">
+                {% else %}
+                <div class="card-img-top bg-gradient d-flex align-items-center justify-content-center" style="height: 300px; background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-medium) 100%);">
+                    <i class="bi bi-mortarboard text-white display-1"></i>
+                </div>
+                {% endif %}
+                <div class="position-absolute top-0 end-0 p-3">
+                    {% if course.is_featured %}
+                    <span class="badge bg-warning text-dark me-1"><i class="bi bi-star-fill me-1"></i>Featured</span>
+                    {% endif %}
+                    <span class="badge bg-{% if course.is_published %}success{% else %}secondary{% endif %} fs-6">
+                        {{ 'Published' if course.is_published else 'Draft' }}
+                    </span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <span class="badge bg-light text-dark me-2">{{ course.category.name if course.category else 'Uncategorized' }}</span>
+                        <span class="badge bg-{% if course.difficulty_level == 'beginner' %}success{% elif course.difficulty_level == 'intermediate' %}warning{% else %}danger{% endif %} me-2">
+                            {{ course.difficulty_level|capitalize if course.difficulty_level else 'All Levels' }}
+                        </span>
+                        <span class="badge bg-{% if course.delivery_mode == 'online' %}info{% elif course.delivery_mode == 'physical' %}secondary{% else %}purple{% endif %}">
+                            <i class="bi bi-{% if course.delivery_mode == 'online' %}wifi{% elif course.delivery_mode == 'physical' %}building{% else %}shuffle{% endif %} me-1"></i>{{ course.delivery_mode|capitalize if course.delivery_mode else 'Online' }}
+                        </span>
+                    </div>
+                    <div class="btn-group">
+                        <a href="{{ url_for('main.course_curriculum', course_id=course.id) }}" class="btn btn-primary">
+                            <i class="bi bi-collection me-1"></i>Curriculum
+                        </a>
+                        <a href="{{ url_for('main.edit_course', course_id=course.id) }}" class="btn btn-outline-primary">
+                            <i class="bi bi-pencil me-1"></i>Edit
+                        </a>
+                        <form action="{{ url_for('main.publish_course' if not course.is_published else 'main.unpublish_course', course_id=course.id) }}" method="POST" class="d-inline">
+                            <button type="submit" class="btn btn-{% if course.is_published %}warning{% else %}success{% endif %}">
+                                <i class="bi bi-{% if course.is_published %}eye-slash{% else %}check-circle{% endif %} me-1"></i>
+                                {{ 'Unpublish' if course.is_published else 'Publish' }}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <h2 class="mb-3">{{ course.title }}</h2>
+
+                {% if course.short_description %}
+                <p class="lead text-muted">{{ course.short_description }}</p>
+                {% endif %}
+
+                {% if course.full_description %}
+                <hr>
+                <h5>About This Course</h5>
+                <p>{{ course.full_description }}</p>
+                {% endif %}
+
+                {% if course.prerequisites %}
+                <hr>
+                <h5>Prerequisites</h5>
+                <p>{{ course.prerequisites }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Enrolled Students -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-people me-2"></i>Enrolled Students</h5>
+                <span class="badge bg-primary">{{ enrollments|length }} students</span>
+            </div>
+            <div class="card-body">
+                {% if enrollments %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Email</th>
+                                <th>Enrolled</th>
+                                <th>Progress</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for enrollment in enrollments %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-2">
+                                            <i class="bi bi-person text-primary"></i>
+                                        </div>
+                                        {{ enrollment.user.first_name if enrollment.user else '' }} {{ enrollment.user.last_name if enrollment.user else '' }}
+                                    </div>
+                                </td>
+                                <td>{{ enrollment.user.email if enrollment.user else '-' }}</td>
+                                <td>{{ enrollment.enrolled_at[:10] if enrollment.enrolled_at else '-' }}</td>
+                                <td>
+                                    <div class="progress" style="height: 6px; width: 100px;">
+                                        <div class="progress-bar {% if enrollment.progress_percentage == 100 %}bg-success{% endif %}" style="width: {{ enrollment.progress_percentage }}%"></div>
+                                    </div>
+                                    <small class="text-muted">{{ enrollment.progress_percentage }}%</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{% if enrollment.status == 'completed' %}success{% elif enrollment.status == 'active' %}primary{% else %}secondary{% endif %}">
+                                        {{ enrollment.status|capitalize }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-people display-4 text-muted"></i>
+                    <p class="text-muted mt-2">No students enrolled yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Course Stats -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-bar-chart me-2"></i>Course Stats</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Price</span>
+                    <strong class="text-primary">{{ course.currency }} {{ "{:,.0f}".format(course.price|float) }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Duration</span>
+                    <strong>{{ course.duration_hours or 0 }} hours</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Delivery Mode</span>
+                    <strong>
+                        <i class="bi bi-{% if course.delivery_mode == 'online' %}wifi{% elif course.delivery_mode == 'physical' %}building{% else %}shuffle{% endif %} me-1"></i>
+                        {{ course.delivery_mode|capitalize if course.delivery_mode else 'Online' }}
+                    </strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Enrolled</span>
+                    <strong>{{ enrollments|length }} students</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Modules</span>
+                    <strong>{{ course.modules|length if course.modules else 0 }}</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">Rating</span>
+                    <strong><i class="bi bi-star-fill text-warning"></i> {{ course.rating if course.rating else '-' }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Course Dates -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-calendar me-2"></i>Schedule</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Start Date</span>
+                    <strong>{{ course.start_date[:10] if course.start_date else 'Not set' }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">End Date</span>
+                    <strong>{{ course.end_date[:10] if course.end_date else 'Not set' }}</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">Created</span>
+                    <strong>{{ course.created_at[:10] if course.created_at else '-' }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-lightning me-2"></i>Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('main.edit_course', course_id=course.id) }}" class="btn btn-outline-primary">
+                        <i class="bi bi-pencil me-2"></i>Edit Course
+                    </a>
+                    <button class="btn btn-outline-secondary" disabled>
+                        <i class="bi bi-collection me-2"></i>Manage Modules
+                    </button>
+                    <button class="btn btn-outline-secondary" disabled>
+                        <i class="bi bi-people me-2"></i>Send Notification
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

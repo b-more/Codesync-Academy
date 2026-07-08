@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}Students Management{% endblock %}
+{% block page_title %}Students Management{% endblock %}
+
+{% block content %}
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 small">Total Students</p>
+                        <h3 class="mb-0 text-primary">{{ summary.total_students }}</h3>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 rounded-circle p-3">
+                        <i class="bi bi-people text-primary fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 small">Total Fees</p>
+                        <h3 class="mb-0 text-success">K{{ "%.2f"|format(summary.total_fees) }}</h3>
+                        <small class="text-muted">Collected: K{{ "%.2f"|format(summary.total_paid) }}</small>
+                    </div>
+                    <div class="bg-success bg-opacity-10 rounded-circle p-3">
+                        <i class="bi bi-cash-stack text-success fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 small">Outstanding Balance</p>
+                        <h3 class="mb-0 text-danger">K{{ "%.2f"|format(summary.total_balance) }}</h3>
+                        <small class="text-muted">{{ summary.with_balance }} with balance</small>
+                    </div>
+                    <div class="bg-danger bg-opacity-10 rounded-circle p-3">
+                        <i class="bi bi-exclamation-triangle text-danger fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 small">Certifications</p>
+                        <h3 class="mb-0 text-info">{{ summary.certified }}</h3>
+                        <small class="text-muted">{{ summary.completed }} completed courses</small>
+                    </div>
+                    <div class="bg-info bg-opacity-10 rounded-circle p-3">
+                        <i class="bi bi-award text-info fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters Card -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-mortarboard me-2"></i>All Students</h5>
+            <div class="btn-group">
+                <a href="{{ url_for('main.students_report') }}" class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-file-earmark-spreadsheet me-1"></i>Full Report
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card-body border-bottom bg-light">
+        <form method="GET" class="row g-2">
+            <div class="col-md-3">
+                <input type="text" class="form-control form-control-sm" name="search"
+                       value="{{ filters.search }}" placeholder="Search name, email, phone...">
+            </div>
+            <div class="col-md-2">
+                <select class="form-select form-select-sm" name="course_id">
+                    <option value="">All Courses</option>
+                    {% for course in courses %}
+                    <option value="{{ course.id }}" {% if filters.course_id == course.id %}selected{% endif %}>
+                        {{ course.title[:30] }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select form-select-sm" name="enrollment_status">
+                    <option value="">All Status</option>
+                    <option value="active" {% if filters.enrollment_status == 'active' %}selected{% endif %}>Active</option>
+                    <option value="completed" {% if filters.enrollment_status == 'completed' %}selected{% endif %}>Completed</option>
+                    <option value="suspended" {% if filters.enrollment_status == 'suspended' %}selected{% endif %}>Suspended</option>
+                    <option value="cancelled" {% if filters.enrollment_status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select form-select-sm" name="fee_status">
+                    <option value="">All Fee Status</option>
+                    <option value="paid" {% if filters.fee_status == 'paid' %}selected{% endif %}>Fully Paid</option>
+                    <option value="partial" {% if filters.fee_status == 'partial' %}selected{% endif %}>Partial</option>
+                    <option value="pending" {% if filters.fee_status == 'pending' %}selected{% endif %}>Pending</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select form-select-sm" name="grade_range">
+                    <option value="">All Grades</option>
+                    <option value="A" {% if filters.grade_range == 'A' %}selected{% endif %}>A</option>
+                    <option value="B" {% if filters.grade_range == 'B' %}selected{% endif %}>B</option>
+                    <option value="C" {% if filters.grade_range == 'C' %}selected{% endif %}>C</option>
+                    <option value="D" {% if filters.grade_range == 'D' %}selected{% endif %}>D</option>
+                    <option value="F" {% if filters.grade_range == 'F' %}selected{% endif %}>F</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+            </div>
+        </form>
+        <div class="row g-2 mt-2">
+            <div class="col-md-3">
+                <input type="date" class="form-control form-control-sm" name="date_from"
+                       value="{{ filters.date_from }}" placeholder="From Date">
+            </div>
+            <div class="col-md-3">
+                <input type="date" class="form-control form-control-sm" name="date_to"
+                       value="{{ filters.date_to }}" placeholder="To Date">
+            </div>
+            <div class="col-md-6 text-end">
+                <a href="{{ url_for('main.students') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-x-circle me-1"></i>Clear Filters
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Students Table -->
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Student</th>
+                    <th>Contact</th>
+                    <th>Courses</th>
+                    <th>Fee Status</th>
+                    <th>Progress</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="avatar-circle bg-primary bg-opacity-10 text-primary me-2">
+                                {{ student.first_name[0]|upper }}{{ student.last_name[0]|upper }}
+                            </div>
+                            <div>
+                                <div class="fw-semibold">{{ student.full_name }}</div>
+                                <small class="text-muted">
+                                    {% if student.national_id %}ID: {{ student.national_id }}{% endif %}
+                                </small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div><small>{{ student.email }}</small></div>
+                        <div><small class="text-muted">{{ student.phone or '-' }}</small></div>
+                    </td>
+                    <td>
+                        <span class="badge bg-primary">{{ student.enrollments_count }} course(s)</span>
+                        {% if student.summary.certificates_earned > 0 %}
+                        <span class="badge bg-success">{{ student.summary.certificates_earned }} cert</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% set balance = student.summary.total_balance %}
+                        {% if balance <= 0 %}
+                        <span class="badge bg-success">Paid</span>
+                        {% elif student.summary.total_paid > 0 %}
+                        <span class="badge bg-warning text-dark">Partial</span>
+                        <br><small class="text-danger">K{{ "%.0f"|format(balance) }} due</small>
+                        {% else %}
+                        <span class="badge bg-danger">Pending</span>
+                        <br><small class="text-danger">K{{ "%.0f"|format(balance) }} due</small>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if student.enrollments %}
+                        {% set latest = student.enrollments[0] %}
+                        <div class="progress" style="height: 6px; width: 80px;">
+                            <div class="progress-bar" style="width: {{ latest.progress_percentage }}%;"></div>
+                        </div>
+                        <small class="text-muted">{{ latest.progress_percentage }}%</small>
+                        {% if latest.grades and latest.grades.grade_letter %}
+                        <span class="badge bg-info ms-1">{{ latest.grades.grade_letter }}</span>
+                        {% endif %}
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if student.is_active %}
+                        <span class="badge bg-success">Active</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ url_for('main.student_detail', student_id=student.id) }}"
+                               class="btn btn-outline-primary" title="View Details">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{{ url_for('main.student_statement', student_id=student.id) }}"
+                               class="btn btn-outline-success" title="Financial Statement">
+                                <i class="bi bi-receipt"></i>
+                            </a>
+                            <a href="{{ url_for('main.student_academic_transcript', student_id=student.id) }}"
+                               class="btn btn-outline-info" title="Academic Transcript" target="_blank">
+                                <i class="bi bi-file-earmark-pdf"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-5">
+                        <i class="bi bi-people display-4 d-block mb-3"></i>
+                        No students found
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if students %}
+    <div class="card-footer bg-white">
+        <div class="d-flex justify-content-between align-items-center">
+            <span class="text-muted">Showing {{ students|length }} of {{ total_count }} students</span>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.avatar-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+</style>
+{% endblock %}

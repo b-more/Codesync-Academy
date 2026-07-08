@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% block title %}Grade Submission{% endblock %}
+{% block page_title %}Grade Submission{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.practical_exercises_list') }}">Practical Exercises</a></li>
+            {% if exercise %}
+            <li class="breadcrumb-item"><a href="{{ url_for('main.exercise_submissions', exercise_id=exercise.id) }}">Submissions</a></li>
+            {% endif %}
+            <li class="breadcrumb-item active">Grade</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="row">
+    <!-- Submission Details -->
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-file-earmark-text me-2"></i>
+                    Submission Details
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- Student Info -->
+                <div class="d-flex align-items-center mb-4 pb-3 border-bottom">
+                    <div class="avatar-circle-lg me-3">
+                        {{ (submission.student_name or 'U')[0] | upper }}
+                    </div>
+                    <div>
+                        <h5 class="mb-0">{{ submission.student_name or 'Unknown Student' }}</h5>
+                        <p class="text-muted mb-0">{{ submission.student_email or 'No email' }}</p>
+                    </div>
+                </div>
+
+                <!-- Exercise Info -->
+                {% if exercise %}
+                <div class="mb-4">
+                    <h6 class="text-muted"><i class="bi bi-book me-1"></i> Exercise</h6>
+                    <div class="card bg-light border-0">
+                        <div class="card-body">
+                            <h6 class="mb-1">{{ exercise.title }}</h6>
+                            <p class="text-muted small mb-2">{{ exercise.description or 'No description' }}</p>
+                            <div class="d-flex gap-2">
+                                <span class="badge bg-secondary">Max: {{ exercise.max_score }} pts</span>
+                                <span class="badge bg-info">Weight: {{ exercise.weight_percentage }}%</span>
+                                {% if exercise.exercise_file_url %}
+                                <a href="{{ exercise.exercise_file_url }}" target="_blank" class="badge bg-primary text-decoration-none">
+                                    <i class="bi bi-download me-1"></i> Exercise File
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Submission Info -->
+                <div class="mb-4">
+                    <h6 class="text-muted"><i class="bi bi-upload me-1"></i> Submission</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Submitted:</strong></p>
+                            <p class="mb-3">
+                                {{ submission.submitted_at[:10] if submission.submitted_at else 'N/A' }}
+                                at {{ submission.submitted_at[11:16] if submission.submitted_at else '' }}
+                                {% if submission.is_late %}
+                                <span class="badge bg-danger ms-2">Late Submission</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Status:</strong></p>
+                            <p class="mb-3">
+                                {% if submission.status == 'submitted' %}
+                                <span class="badge bg-warning text-dark">Pending Review</span>
+                                {% elif submission.status == 'graded' %}
+                                <span class="badge bg-success">Graded</span>
+                                {% else %}
+                                <span class="badge bg-secondary">{{ submission.status }}</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    {% if submission.submission_file_url %}
+                    <div class="alert alert-info d-flex align-items-center">
+                        <i class="bi bi-file-earmark-arrow-down fs-4 me-3"></i>
+                        <div class="flex-grow-1">
+                            <strong>Student's Submission File</strong>
+                            <br><small>{{ submission.submission_file_name or 'submission_file' }}</small>
+                        </div>
+                        <a href="{{ submission.submission_file_url }}" target="_blank" class="btn btn-primary">
+                            <i class="bi bi-download me-1"></i> Download
+                        </a>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-secondary">
+                        <i class="bi bi-exclamation-circle me-2"></i>
+                        No file was submitted.
+                    </div>
+                    {% endif %}
+
+                    {% if submission.submission_notes %}
+                    <div class="mt-3">
+                        <h6 class="text-muted"><i class="bi bi-chat-left-text me-1"></i> Student Notes</h6>
+                        <div class="card bg-light border-0">
+                            <div class="card-body">
+                                <p class="mb-0">{{ submission.submission_notes }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Previous Grade (if exists) -->
+                {% if submission.status == 'graded' %}
+                <div class="mb-4">
+                    <h6 class="text-muted"><i class="bi bi-award me-1"></i> Current Grade</h6>
+                    <div class="card bg-light border-0">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h3 class="mb-0 {% if submission.score >= (exercise.max_score|default(100)) * 0.5 %}text-success{% else %}text-danger{% endif %}">
+                                        {{ submission.score }} / {{ exercise.max_score if exercise else 100 }}
+                                    </h3>
+                                    <small class="text-muted">
+                                        Graded on {{ submission.graded_at[:10] if submission.graded_at else 'N/A' }}
+                                    </small>
+                                </div>
+                                <div class="grade-percentage">
+                                    {{ ((submission.score / (exercise.max_score|default(100))) * 100) | round(1) }}%
+                                </div>
+                            </div>
+                            {% if submission.feedback %}
+                            <hr>
+                            <p class="mb-0"><strong>Feedback:</strong></p>
+                            <p class="mb-0">{{ submission.feedback }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Grading Form -->
+    <div class="col-lg-4">
+        <div class="card sticky-top" style="top: 80px;">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-pencil-square me-2"></i>
+                    {% if submission.status == 'graded' %}Update Grade{% else %}Grade Submission{% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <input type="hidden" name="exercise_id" value="{{ exercise.id if exercise else '' }}">
+
+                    <div class="mb-4">
+                        <label class="form-label">Score <span class="text-danger">*</span></label>
+                        <div class="input-group input-group-lg">
+                            <input type="number" name="score" id="scoreInput" class="form-control text-center"
+                                   min="0" max="{{ exercise.max_score if exercise else 100 }}" required
+                                   value="{{ submission.score if submission.score is not none else '' }}"
+                                   oninput="updateScorePreview()">
+                            <span class="input-group-text">/ {{ exercise.max_score if exercise else 100 }}</span>
+                        </div>
+                        <div class="form-text">Maximum: {{ exercise.max_score if exercise else 100 }} points</div>
+
+                        <!-- Score Preview -->
+                        <div class="mt-3 p-3 bg-light rounded text-center">
+                            <small class="text-muted d-block">Percentage</small>
+                            <h2 class="mb-0" id="scorePercentage">--%</h2>
+                            <div id="scoreGrade" class="badge mt-2">-</div>
+                        </div>
+
+                        {% if submission.is_late and exercise and exercise.late_penalty_percentage %}
+                        <div class="alert alert-warning mt-3 mb-0 py-2">
+                            <i class="bi bi-exclamation-triangle me-1"></i>
+                            <strong>Late penalty:</strong> {{ exercise.late_penalty_percentage }}% will be deducted
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Feedback</label>
+                        <textarea name="feedback" class="form-control" rows="5"
+                                  placeholder="Provide constructive feedback for the student...">{{ submission.feedback or '' }}</textarea>
+                        <div class="form-text">Optional but recommended</div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-lg me-1"></i>
+                            {% if submission.status == 'graded' %}Update Grade{% else %}Submit Grade{% endif %}
+                        </button>
+                        {% if exercise %}
+                        <a href="{{ url_for('main.exercise_submissions', exercise_id=exercise.id) }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i> Back to Submissions
+                        </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.avatar-circle-lg {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 1.5rem;
+}
+.grade-percentage {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #1a2744;
+}
+</style>
+
+<script>
+const maxScore = {{ exercise.max_score if exercise else 100 }};
+
+function updateScorePreview() {
+    const input = document.getElementById('scoreInput');
+    const percentageEl = document.getElementById('scorePercentage');
+    const gradeEl = document.getElementById('scoreGrade');
+
+    const score = parseInt(input.value) || 0;
+    const percentage = Math.round((score / maxScore) * 100);
+
+    percentageEl.textContent = percentage + '%';
+
+    // Update grade badge
+    let grade, gradeClass;
+    if (percentage >= 75) {
+        grade = 'Distinction';
+        gradeClass = 'bg-success';
+    } else if (percentage >= 60) {
+        grade = 'Merit';
+        gradeClass = 'bg-primary';
+    } else if (percentage >= 50) {
+        grade = 'Pass';
+        gradeClass = 'bg-info';
+    } else {
+        grade = 'Below Pass';
+        gradeClass = 'bg-danger';
+    }
+
+    gradeEl.textContent = grade;
+    gradeEl.className = 'badge mt-2 ' + gradeClass;
+
+    // Update percentage color
+    if (percentage >= 50) {
+        percentageEl.classList.remove('text-danger');
+        percentageEl.classList.add('text-success');
+    } else {
+        percentageEl.classList.remove('text-success');
+        percentageEl.classList.add('text-danger');
+    }
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', updateScorePreview);
+</script>
+{% endblock %}

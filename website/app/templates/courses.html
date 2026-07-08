@@ -1,0 +1,865 @@
+{% extends "base.html" %}
+
+{% block title %}Courses - CodeSync Academy{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ═══════════════════════════════════════════════════════════════
+       COURSES PAGE - PREMIUM DESIGN
+    ═══════════════════════════════════════════════════════════════ */
+
+    .courses-hero {
+        position: relative;
+        padding: 160px 0 100px;
+        background: var(--gradient-hero);
+        overflow: hidden;
+    }
+
+    .courses-hero::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+            radial-gradient(circle at 20% 50%, rgba(20, 184, 166, 0.15) 0%, transparent 50%),
+            radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.1) 0%, transparent 40%);
+    }
+
+    .courses-hero-content {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .courses-hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(20, 184, 166, 0.15);
+        border: 1px solid rgba(20, 184, 166, 0.3);
+        padding: 8px 20px;
+        border-radius: 50px;
+        color: var(--cs-teal-300);
+        font-size: 0.875rem;
+        font-weight: 500;
+        margin-bottom: 24px;
+        animation: fadeInUp 0.6s ease forwards;
+    }
+
+    .courses-hero-title {
+        font-size: clamp(2.5rem, 5vw, 3.5rem);
+        font-weight: 800;
+        color: white;
+        line-height: 1.2;
+        margin-bottom: 20px;
+        animation: fadeInUp 0.6s ease 0.1s forwards;
+        opacity: 0;
+    }
+
+    .courses-hero-title .highlight {
+        background: var(--gradient-teal);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .courses-hero-subtitle {
+        font-size: 1.2rem;
+        color: var(--cs-slate-300);
+        margin-bottom: 40px;
+        animation: fadeInUp 0.6s ease 0.2s forwards;
+        opacity: 0;
+    }
+
+    /* Search Bar */
+    .search-container {
+        max-width: 600px;
+        margin: 0 auto;
+        animation: fadeInUp 0.6s ease 0.3s forwards;
+        opacity: 0;
+    }
+
+    .search-box {
+        display: flex;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 16px;
+        overflow: hidden;
+        backdrop-filter: blur(10px);
+        transition: all 0.3s ease;
+    }
+
+    .search-box:focus-within {
+        border-color: var(--cs-teal-400);
+        box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.2);
+    }
+
+    .search-box input {
+        flex: 1;
+        padding: 18px 24px;
+        background: transparent;
+        border: none;
+        color: white;
+        font-size: 1rem;
+        outline: none;
+    }
+
+    .search-box input::placeholder {
+        color: var(--cs-slate-400);
+    }
+
+    .search-box button {
+        padding: 18px 32px;
+        background: var(--gradient-teal);
+        border: none;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .search-box button:hover {
+        background: var(--cs-teal-600);
+    }
+
+    /* Stats Strip */
+    .stats-strip {
+        background: var(--cs-slate-900);
+        padding: 40px 0;
+        margin-top: -1px;
+    }
+
+    .stats-strip-inner {
+        display: flex;
+        justify-content: center;
+        gap: 60px;
+        flex-wrap: wrap;
+    }
+
+    .stat-item {
+        text-align: center;
+    }
+
+    .stat-item-number {
+        font-size: 2.5rem;
+        font-weight: 800;
+        background: var(--gradient-teal);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        line-height: 1;
+    }
+
+    .stat-item-label {
+        color: var(--cs-slate-400);
+        font-size: 0.9rem;
+        margin-top: 8px;
+    }
+
+    /* Filter Section */
+    .filter-section {
+        padding: 60px 0 40px;
+        background: var(--cs-slate-50);
+    }
+
+    .filter-wrapper {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .filter-group {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .filter-label {
+        font-weight: 600;
+        color: var(--cs-slate-600);
+        font-size: 0.9rem;
+    }
+
+    .filter-pills {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .filter-pill {
+        padding: 10px 20px;
+        background: white;
+        border: 2px solid var(--cs-slate-200);
+        border-radius: 50px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--cs-slate-600);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+    }
+
+    .filter-pill:hover {
+        border-color: var(--cs-teal-400);
+        color: var(--cs-teal-600);
+    }
+
+    .filter-pill.active {
+        background: var(--gradient-teal);
+        border-color: transparent;
+        color: white;
+    }
+
+    .filter-select {
+        padding: 10px 20px;
+        background: white;
+        border: 2px solid var(--cs-slate-200);
+        border-radius: 12px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--cs-slate-600);
+        cursor: pointer;
+        outline: none;
+        transition: all 0.3s ease;
+    }
+
+    .filter-select:focus {
+        border-color: var(--cs-teal-400);
+    }
+
+    /* Courses Grid Section */
+    .courses-section {
+        padding: 60px 0 100px;
+        background: var(--cs-slate-50);
+    }
+
+    .courses-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 40px;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .courses-count {
+        font-size: 1.1rem;
+        color: var(--cs-slate-600);
+    }
+
+    .courses-count strong {
+        color: var(--cs-teal-600);
+    }
+
+    .view-toggle {
+        display: flex;
+        gap: 8px;
+    }
+
+    .view-btn {
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        border: 2px solid var(--cs-slate-200);
+        border-radius: 10px;
+        color: var(--cs-slate-400);
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .view-btn:hover, .view-btn.active {
+        border-color: var(--cs-teal-400);
+        color: var(--cs-teal-600);
+    }
+
+    /* Course Cards Grid */
+    .courses-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 32px;
+    }
+
+    @media (max-width: 1199px) {
+        .courses-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 767px) {
+        .courses-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .stats-strip-inner {
+            gap: 30px;
+        }
+
+        .filter-wrapper {
+            flex-direction: column;
+        }
+    }
+
+    /* Premium Course Card */
+    .course-card-premium {
+        background: white;
+        border-radius: 24px;
+        overflow: hidden;
+        border: 1px solid var(--cs-slate-200);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .course-card-premium:hover {
+        transform: translateY(-12px);
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+        border-color: var(--cs-teal-300);
+    }
+
+    .course-card-image {
+        position: relative;
+        height: 220px;
+        overflow: hidden;
+    }
+
+    .course-card-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.6s ease;
+    }
+
+    .course-card-premium:hover .course-card-image img {
+        transform: scale(1.1);
+    }
+
+    .course-card-placeholder {
+        width: 100%;
+        height: 100%;
+        background: var(--gradient-hero);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .course-card-placeholder i {
+        font-size: 4rem;
+        color: rgba(255, 255, 255, 0.3);
+    }
+
+    .course-card-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(15, 23, 42, 0.8) 0%, transparent 60%);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .course-card-premium:hover .course-card-overlay {
+        opacity: 1;
+    }
+
+    .course-card-badges {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        right: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        z-index: 2;
+    }
+
+    .badge-premium {
+        padding: 8px 14px;
+        border-radius: 10px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        backdrop-filter: blur(8px);
+    }
+
+    .badge-featured {
+        background: var(--gradient-gold);
+        color: var(--cs-slate-900);
+        box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+    }
+
+    .badge-level {
+        background: rgba(15, 23, 42, 0.85);
+        color: white;
+    }
+
+    .badge-level.beginner { border-left: 3px solid #10b981; }
+    .badge-level.intermediate { border-left: 3px solid #f59e0b; }
+    .badge-level.advanced { border-left: 3px solid #ef4444; }
+
+    .course-card-quick-view {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%) translateY(20px);
+        opacity: 0;
+        transition: all 0.3s ease;
+        z-index: 2;
+    }
+
+    .course-card-premium:hover .course-card-quick-view {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+
+    .btn-quick-view {
+        padding: 12px 24px;
+        background: white;
+        color: var(--cs-slate-900);
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-quick-view:hover {
+        background: var(--cs-teal-500);
+        color: white;
+    }
+
+    .course-card-body {
+        padding: 28px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .course-card-category {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--cs-teal-600);
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin-bottom: 12px;
+    }
+
+    .course-card-category i {
+        font-size: 1rem;
+    }
+
+    .course-card-title {
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        margin-bottom: 12px;
+        line-height: 1.4;
+        transition: color 0.3s ease;
+    }
+
+    .course-card-premium:hover .course-card-title {
+        color: var(--cs-teal-700);
+    }
+
+    .course-card-description {
+        color: var(--cs-slate-500);
+        font-size: 0.95rem;
+        line-height: 1.7;
+        margin-bottom: 20px;
+        flex: 1;
+    }
+
+    .course-card-meta {
+        display: flex;
+        gap: 20px;
+        padding: 16px 0;
+        border-top: 1px solid var(--cs-slate-100);
+        border-bottom: 1px solid var(--cs-slate-100);
+        margin-bottom: 20px;
+    }
+
+    .meta-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--cs-slate-500);
+        font-size: 0.9rem;
+    }
+
+    .meta-item i {
+        color: var(--cs-teal-500);
+        font-size: 1.1rem;
+    }
+
+    .course-card-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .course-price-wrapper {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .course-price {
+        font-size: 1.75rem;
+        font-weight: 800;
+        color: var(--cs-teal-700);
+        line-height: 1;
+    }
+
+    .course-price-label {
+        font-size: 0.8rem;
+        color: var(--cs-slate-400);
+        margin-top: 4px;
+    }
+
+    .course-price-old {
+        font-size: 1rem;
+        color: var(--cs-slate-400);
+        text-decoration: line-through;
+        margin-bottom: 4px;
+    }
+
+    .btn-enroll-premium {
+        padding: 14px 28px;
+        background: var(--cs-slate-900);
+        color: white;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 0.95rem;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-enroll-premium:hover {
+        background: var(--gradient-teal);
+        color: white;
+        transform: translateX(4px);
+        box-shadow: 0 4px 15px rgba(20, 184, 166, 0.3);
+    }
+
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 80px 20px;
+        background: white;
+        border-radius: 24px;
+        border: 2px dashed var(--cs-slate-200);
+    }
+
+    .empty-state-icon {
+        width: 120px;
+        height: 120px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--cs-slate-100);
+        border-radius: 50%;
+        margin: 0 auto 24px;
+    }
+
+    .empty-state-icon i {
+        font-size: 3rem;
+        color: var(--cs-slate-400);
+    }
+
+    .empty-state h3 {
+        font-size: 1.5rem;
+        color: var(--cs-slate-700);
+        margin-bottom: 12px;
+    }
+
+    .empty-state p {
+        color: var(--cs-slate-500);
+        margin-bottom: 24px;
+    }
+
+    /* Animation for cards */
+    .course-card-premium {
+        animation: fadeInUp 0.6s ease forwards;
+        opacity: 0;
+    }
+
+    .course-card-premium:nth-child(1) { animation-delay: 0.1s; }
+    .course-card-premium:nth-child(2) { animation-delay: 0.2s; }
+    .course-card-premium:nth-child(3) { animation-delay: 0.3s; }
+    .course-card-premium:nth-child(4) { animation-delay: 0.4s; }
+    .course-card-premium:nth-child(5) { animation-delay: 0.5s; }
+    .course-card-premium:nth-child(6) { animation-delay: 0.6s; }
+
+    /* CTA Section */
+    .courses-cta {
+        padding: 100px 0;
+        background: var(--gradient-hero);
+        text-align: center;
+    }
+
+    .courses-cta-content {
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .courses-cta h2 {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: white;
+        margin-bottom: 16px;
+    }
+
+    .courses-cta p {
+        font-size: 1.1rem;
+        color: var(--cs-slate-300);
+        margin-bottom: 32px;
+    }
+
+    .courses-cta .btn-cs {
+        padding: 16px 40px;
+        font-size: 1.1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="courses-hero">
+    <div class="container">
+        <div class="courses-hero-content">
+            <div class="courses-hero-badge">
+                <i class="bi bi-mortarboard-fill"></i>
+                <span>Explore Our Programs</span>
+            </div>
+            <h1 class="courses-hero-title">
+                Transform Your Career with <span class="highlight">World-Class</span> Training
+            </h1>
+            <p class="courses-hero-subtitle">
+                Discover courses designed by industry experts to help you master in-demand tech skills and advance your career
+            </p>
+
+            <div class="search-container">
+                <form action="{{ url_for('main.courses') }}" method="get" class="search-box">
+                    <input type="text" name="search" placeholder="Search for courses, topics, or skills..." value="{{ request.args.get('search', '') }}">
+                    <button type="submit">
+                        <i class="bi bi-search"></i>
+                        <span class="d-none d-sm-inline">Search</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Strip -->
+<section class="stats-strip">
+    <div class="container">
+        <div class="stats-strip-inner">
+            <div class="stat-item">
+                <div class="stat-item-number">{{ courses|length }}+</div>
+                <div class="stat-item-label">Available Courses</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-item-number">500+</div>
+                <div class="stat-item-label">Active Students</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-item-number">50+</div>
+                <div class="stat-item-label">Expert Instructors</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-item-number">95%</div>
+                <div class="stat-item-label">Success Rate</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Filter Section -->
+<section class="filter-section">
+    <div class="container">
+        <form action="{{ url_for('main.courses') }}" method="get" id="filterForm">
+            <input type="hidden" name="search" value="{{ request.args.get('search', '') }}">
+
+            <div class="filter-wrapper">
+                <div class="filter-group">
+                    <span class="filter-label">Category:</span>
+                    <div class="filter-pills">
+                        <a href="{{ url_for('main.courses', search=request.args.get('search', ''), difficulty=request.args.get('difficulty', '')) }}"
+                           class="filter-pill {% if not request.args.get('category') %}active{% endif %}">
+                            All
+                        </a>
+                        {% for cat in categories %}
+                        <a href="{{ url_for('main.courses', category=cat.id, search=request.args.get('search', ''), difficulty=request.args.get('difficulty', '')) }}"
+                           class="filter-pill {% if request.args.get('category') == cat.id|string %}active{% endif %}">
+                            {{ cat.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <span class="filter-label">Level:</span>
+                    <select name="difficulty" class="filter-select" onchange="this.form.submit()">
+                        <option value="">All Levels</option>
+                        <option value="beginner" {% if request.args.get('difficulty') == 'beginner' %}selected{% endif %}>Beginner</option>
+                        <option value="intermediate" {% if request.args.get('difficulty') == 'intermediate' %}selected{% endif %}>Intermediate</option>
+                        <option value="advanced" {% if request.args.get('difficulty') == 'advanced' %}selected{% endif %}>Advanced</option>
+                    </select>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<!-- Courses Section -->
+<section class="courses-section">
+    <div class="container">
+        <div class="courses-header">
+            <div class="courses-count">
+                Showing <strong>{{ courses|length }}</strong> courses
+                {% if request.args.get('search') %}
+                    for "<strong>{{ request.args.get('search') }}</strong>"
+                {% endif %}
+            </div>
+        </div>
+
+        {% if courses %}
+        <div class="courses-grid">
+            {% for course in courses %}
+            <article class="course-card-premium">
+                <div class="course-card-image">
+                    {% if course.thumbnail %}
+                    <img src="{{ course.thumbnail }}" alt="{{ course.title }}">
+                    {% else %}
+                    <div class="course-card-placeholder">
+                        <i class="bi bi-code-square"></i>
+                    </div>
+                    {% endif %}
+
+                    <div class="course-card-overlay"></div>
+
+                    <div class="course-card-badges">
+                        {% if course.is_featured %}
+                        <span class="badge-premium badge-featured">
+                            <i class="bi bi-star-fill me-1"></i> Featured
+                        </span>
+                        {% else %}
+                        <span></span>
+                        {% endif %}
+
+                        <span class="badge-premium badge-level {{ course.difficulty_level or 'beginner' }}">
+                            {{ course.difficulty_level|capitalize if course.difficulty_level else 'All Levels' }}
+                        </span>
+                    </div>
+
+                    <div class="course-card-quick-view">
+                        <a href="{{ url_for('main.course_detail', slug=course.slug) }}" class="btn-quick-view">
+                            <i class="bi bi-eye"></i> Quick View
+                        </a>
+                    </div>
+                </div>
+
+                <div class="course-card-body">
+                    <div class="course-card-category">
+                        <i class="bi bi-bookmark-fill"></i>
+                        {{ course.category.name if course.category else 'General' }}
+                    </div>
+
+                    <h3 class="course-card-title">{{ course.title }}</h3>
+
+                    <p class="course-card-description">
+                        {{ course.short_description[:120] if course.short_description else 'Discover new skills and advance your career with this comprehensive course.' }}{% if course.short_description and course.short_description|length > 120 %}...{% endif %}
+                    </p>
+
+                    <div class="course-card-meta">
+                        {% if course.duration_hours %}
+                        <div class="meta-item">
+                            <i class="bi bi-clock"></i>
+                            <span>{{ course.duration_hours }} hours</span>
+                        </div>
+                        {% endif %}
+                        <div class="meta-item">
+                            <i class="bi bi-{% if course.delivery_mode == 'online' %}wifi{% elif course.delivery_mode == 'physical' %}building{% else %}shuffle{% endif %}"></i>
+                            <span>{{ course.delivery_mode|capitalize if course.delivery_mode else 'Online' }}</span>
+                        </div>
+                        <div class="meta-item">
+                            <i class="bi bi-people"></i>
+                            <span>{{ course.enrollment_count or 0 }} enrolled</span>
+                        </div>
+                    </div>
+
+                    <div class="course-card-footer">
+                        <div class="course-price-wrapper">
+                            {% if course.discount_price %}
+                            <span class="course-price-old">{{ course.currency }} {{ "{:,.0f}".format(course.price|float) }}</span>
+                            <span class="course-price">{{ course.currency }} {{ "{:,.0f}".format(course.discount_price|float) }}</span>
+                            {% else %}
+                            <span class="course-price">{{ course.currency }} {{ "{:,.0f}".format(course.price|float) }}</span>
+                            {% endif %}
+                            <span class="course-price-label">Full Course</span>
+                        </div>
+
+                        <a href="{{ url_for('main.course_detail', slug=course.slug) }}" class="btn-enroll-premium">
+                            View Details
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="bi bi-search"></i>
+            </div>
+            <h3>No Courses Found</h3>
+            <p>We couldn't find any courses matching your criteria. Try adjusting your filters or search terms.</p>
+            <a href="{{ url_for('main.courses') }}" class="btn-cs btn-primary-cs">
+                <i class="bi bi-arrow-left"></i>
+                View All Courses
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="courses-cta">
+    <div class="container">
+        <div class="courses-cta-content">
+            <h2>Can't Find What You're Looking For?</h2>
+            <p>Contact us and let us know what skills you'd like to learn. We're always adding new courses based on student demand.</p>
+            <a href="{{ url_for('main.contact') }}" class="btn-cs btn-gold-cs">
+                <i class="bi bi-envelope"></i>
+                Get In Touch
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Add navbar scrolled class immediately since we're not on homepage
+    document.getElementById('navbar').classList.add('scrolled');
+</script>
+{% endblock %}

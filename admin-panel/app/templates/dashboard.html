@@ -1,0 +1,631 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome Header -->
+<div class="welcome-header mb-4">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <h2 class="welcome-title mb-1">{{ greeting }}, {{ session.get('user', {}).get('first_name', 'Admin') }}!</h2>
+            <p class="welcome-subtitle text-muted mb-0">
+                <i class="bi bi-calendar3 me-2"></i>{{ current_date }}
+                <span class="mx-2">|</span>
+                <i class="bi bi-clock me-2"></i><span id="currentTime"></span>
+            </p>
+        </div>
+        <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+            <a href="{{ url_for('main.create_user') }}" class="btn btn-primary me-2">
+                <i class="bi bi-person-plus me-1"></i> Add User
+            </a>
+            <a href="{{ url_for('main.reports') }}" class="btn btn-outline-primary">
+                <i class="bi bi-download me-1"></i> Reports
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stat-card-enhanced border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                    <div class="ms-3 flex-grow-1">
+                        <h3 class="stat-value mb-0">{{ stats.get('total_students', 0) }}</h3>
+                        <p class="stat-label text-muted mb-0">Total Students</p>
+                    </div>
+                </div>
+                <div class="stat-footer mt-3 pt-3 border-top">
+                    <small class="text-success">
+                        <i class="bi bi-arrow-up me-1"></i>{{ stats.get('new_students_this_month', 0) }} this month
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stat-card-enhanced border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon bg-success bg-opacity-10 text-success">
+                        <i class="bi bi-journal-richtext"></i>
+                    </div>
+                    <div class="ms-3 flex-grow-1">
+                        <h3 class="stat-value mb-0">{{ stats.get('total_courses', 0) }}</h3>
+                        <p class="stat-label text-muted mb-0">Active Courses</p>
+                    </div>
+                </div>
+                <div class="stat-footer mt-3 pt-3 border-top">
+                    <small class="text-muted">
+                        <i class="bi bi-collection me-1"></i>{{ stats.get('total_modules', 0) }} modules total
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stat-card-enhanced border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                        <i class="bi bi-file-earmark-text-fill"></i>
+                    </div>
+                    <div class="ms-3 flex-grow-1">
+                        <h3 class="stat-value mb-0">{{ stats.get('pending_applications', 0) }}</h3>
+                        <p class="stat-label text-muted mb-0">Pending Applications</p>
+                    </div>
+                </div>
+                <div class="stat-footer mt-3 pt-3 border-top">
+                    {% if stats.get('pending_applications', 0) > 0 %}
+                    <a href="{{ url_for('main.applications') }}" class="text-warning text-decoration-none">
+                        <i class="bi bi-exclamation-circle me-1"></i>Needs attention
+                    </a>
+                    {% else %}
+                    <small class="text-success"><i class="bi bi-check-circle me-1"></i>All caught up!</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stat-card-enhanced border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon bg-info bg-opacity-10 text-info">
+                        <i class="bi bi-currency-dollar"></i>
+                    </div>
+                    <div class="ms-3 flex-grow-1">
+                        <h3 class="stat-value mb-0">ZMW {{ "{:,.0f}".format(stats.get('total_revenue', 0)|float) }}</h3>
+                        <p class="stat-label text-muted mb-0">Total Revenue</p>
+                    </div>
+                </div>
+                <div class="stat-footer mt-3 pt-3 border-top">
+                    <small class="text-success">
+                        <i class="bi bi-graph-up-arrow me-1"></i>ZMW {{ "{:,.0f}".format(stats.get('revenue_this_month', 0)|float) }} this month
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Financial Overview Section -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white border-0 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-graph-up text-primary me-2"></i>Financial Overview</h5>
+            <a href="{{ url_for('main.expenses') }}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-wallet2 me-1"></i>Manage Expenses
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <!-- Today -->
+            <div class="col-md-3">
+                <div class="financial-widget p-3 rounded-3 bg-light h-100">
+                    <div class="d-flex align-items-center mb-2">
+                        <div class="widget-icon bg-primary text-white">
+                            <i class="bi bi-calendar-day"></i>
+                        </div>
+                        <h6 class="mb-0 ms-2 text-primary fw-bold">Today</h6>
+                    </div>
+                    <div class="financial-details">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted small">Income</span>
+                            <span class="text-success fw-semibold">+K{{ "%.2f"|format(financial_summary.get('today', {}).get('income', 0)) }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted small">Expenses</span>
+                            <span class="text-danger fw-semibold">-K{{ "%.2f"|format(financial_summary.get('today', {}).get('expenses', 0)) }}</span>
+                        </div>
+                        <hr class="my-2">
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted small fw-bold">Net</span>
+                            {% set today_net = financial_summary.get('today', {}).get('net', 0) %}
+                            <span class="fw-bold {% if today_net >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                K{{ "%.2f"|format(today_net) }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- This Week -->
+            <div class="col-md-3">
+                <div class="financial-widget p-3 rounded-3 bg-light h-100">
+                    <div class="d-flex align-items-center mb-2">
+                        <div class="widget-icon bg-info text-white">
+                            <i class="bi bi-calendar-week"></i>
+                        </div>
+                        <h6 class="mb-0 ms-2 text-info fw-bold">This Week</h6>
+                    </div>
+                    <div class="financial-details">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted small">Income</span>
+                            <span class="text-success fw-semibold">+K{{ "%.2f"|format(financial_summary.get('this_week', {}).get('income', 0)) }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted small">Expenses</span>
+                            <span class="text-danger fw-semibold">-K{{ "%.2f"|format(financial_summary.get('this_week', {}).get('expenses', 0)) }}</span>
+                        </div>
+                        <hr class="my-2">
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted small fw-bold">Net</span>
+                            {% set week_net = financial_summary.get('this_week', {}).get('net', 0) %}
+                            <span class="fw-bold {% if week_net >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                K{{ "%.2f"|format(week_net) }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- This Month -->
+            <div class="col-md-3">
+                <div class="financial-widget p-3 rounded-3 bg-light h-100">
+                    <div class="d-flex align-items-center mb-2">
+                        <div class="widget-icon bg-warning text-white">
+                            <i class="bi bi-calendar-month"></i>
+                        </div>
+                        <h6 class="mb-0 ms-2 text-warning fw-bold">This Month</h6>
+                    </div>
+                    <div class="financial-details">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted small">Income</span>
+                            <span class="text-success fw-semibold">+K{{ "%.2f"|format(financial_summary.get('this_month', {}).get('income', 0)) }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted small">Expenses</span>
+                            <span class="text-danger fw-semibold">-K{{ "%.2f"|format(financial_summary.get('this_month', {}).get('expenses', 0)) }}</span>
+                        </div>
+                        <hr class="my-2">
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted small fw-bold">Net</span>
+                            {% set month_net = financial_summary.get('this_month', {}).get('net', 0) %}
+                            <span class="fw-bold {% if month_net >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                K{{ "%.2f"|format(month_net) }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- This Year -->
+            <div class="col-md-3">
+                <div class="financial-widget p-3 rounded-3 bg-light h-100">
+                    <div class="d-flex align-items-center mb-2">
+                        <div class="widget-icon bg-success text-white">
+                            <i class="bi bi-calendar"></i>
+                        </div>
+                        <h6 class="mb-0 ms-2 text-success fw-bold">This Year</h6>
+                    </div>
+                    <div class="financial-details">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted small">Income</span>
+                            <span class="text-success fw-semibold">+K{{ "%.2f"|format(financial_summary.get('this_year', {}).get('income', 0)) }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted small">Expenses</span>
+                            <span class="text-danger fw-semibold">-K{{ "%.2f"|format(financial_summary.get('this_year', {}).get('expenses', 0)) }}</span>
+                        </div>
+                        <hr class="my-2">
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted small fw-bold">Net</span>
+                            {% set year_net = financial_summary.get('this_year', {}).get('net', 0) %}
+                            <span class="fw-bold {% if year_net >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                K{{ "%.2f"|format(year_net) }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content Row -->
+<div class="row">
+    <!-- Left Column -->
+    <div class="col-lg-8">
+        <!-- Recent Applications -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-0 py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0"><i class="bi bi-inbox-fill text-primary me-2"></i>Recent Applications</h5>
+                    </div>
+                    <a href="{{ url_for('main.applications') }}" class="btn btn-sm btn-outline-primary">
+                        View All <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% if pending_apps %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="border-0 ps-4">Applicant</th>
+                                <th class="border-0">Course</th>
+                                <th class="border-0">Date</th>
+                                <th class="border-0">Status</th>
+                                <th class="border-0 pe-4">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for app in pending_apps %}
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-circle bg-primary bg-opacity-10 text-primary me-3">
+                                            {{ app.applicant_name[0]|upper if app.applicant_name else 'A' }}
+                                        </div>
+                                        <div>
+                                            <div class="fw-semibold">{{ app.applicant_name }}</div>
+                                            <small class="text-muted">{{ app.applicant_email }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark">{{ app.course_title if app.course_title else 'Course' }}</span>
+                                </td>
+                                <td>
+                                    <small class="text-muted">{{ app.created_at[:10] if app.created_at else '-' }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-warning text-dark">
+                                        <i class="bi bi-hourglass-split me-1"></i>Pending
+                                    </span>
+                                </td>
+                                <td class="pe-4">
+                                    <a href="{{ url_for('main.application_detail', app_id=app.id) }}" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-eye me-1"></i>Review
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <div class="empty-state-icon mb-3">
+                        <i class="bi bi-inbox text-muted"></i>
+                    </div>
+                    <h6 class="text-muted">No Pending Applications</h6>
+                    <p class="text-muted small mb-0">New applications will appear here</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Active Courses -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-0 py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-collection-fill text-success me-2"></i>Active Courses</h5>
+                    <a href="{{ url_for('main.courses') }}" class="btn btn-sm btn-outline-success">
+                        Manage <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if active_courses %}
+                <div class="row g-3">
+                    {% for course in active_courses[:4] %}
+                    <div class="col-md-6">
+                        <div class="course-card p-3 border rounded-3 h-100">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="badge bg-{{ 'success' if course.status == 'published' else 'secondary' }}">
+                                    {{ course.status|capitalize if course.status else 'Draft' }}
+                                </span>
+                                <small class="text-muted">{{ course.enrollment_count|default(0) }} enrolled</small>
+                            </div>
+                            <h6 class="course-title mb-2">{{ course.title }}</h6>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-primary fw-bold">ZMW {{ "{:,.0f}".format(course.price|float) if course.price else 'Free' }}</span>
+                                <a href="{{ url_for('main.course_detail', course_id=course.id) }}" class="btn btn-sm btn-light">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <p class="text-muted mb-2">No courses yet</p>
+                    <a href="{{ url_for('main.courses') }}" class="btn btn-sm btn-success">
+                        <i class="bi bi-plus-lg me-1"></i>Create Course
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="col-lg-4">
+        <!-- Quick Actions -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-0 py-3">
+                <h5 class="mb-0"><i class="bi bi-lightning-fill text-warning me-2"></i>Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('main.create_user') }}" class="btn btn-light text-start py-3">
+                        <i class="bi bi-person-plus text-primary me-3"></i>
+                        <span>Add New User</span>
+                    </a>
+                    <a href="{{ url_for('main.courses') }}" class="btn btn-light text-start py-3">
+                        <i class="bi bi-journal-plus text-success me-3"></i>
+                        <span>Create New Course</span>
+                    </a>
+                    <a href="{{ url_for('main.applications') }}" class="btn btn-light text-start py-3">
+                        <i class="bi bi-file-earmark-check text-warning me-3"></i>
+                        <span>Review Applications</span>
+                    </a>
+                    <a href="{{ url_for('main.payments') }}" class="btn btn-light text-start py-3">
+                        <i class="bi bi-credit-card text-info me-3"></i>
+                        <span>View Payments</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-0 py-3">
+                <h5 class="mb-0"><i class="bi bi-activity text-danger me-2"></i>Recent Activity</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="activity-feed">
+                    {% if recent_enrollments %}
+                        {% for enrollment in recent_enrollments[:5] %}
+                        <div class="activity-item p-3 border-bottom">
+                            <div class="d-flex">
+                                <div class="activity-icon bg-success bg-opacity-10 text-success me-3">
+                                    <i class="bi bi-person-check"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <p class="mb-1 small">
+                                        <strong>{{ enrollment.student_name if enrollment.student_name else 'Student' }}</strong>
+                                        enrolled in a course
+                                    </p>
+                                    <small class="text-muted">
+                                        <i class="bi bi-clock me-1"></i>{{ enrollment.enrolled_at[:10] if enrollment.enrolled_at else 'Recently' }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% if recent_payments %}
+                        {% for payment in recent_payments[:3] %}
+                        <div class="activity-item p-3 border-bottom">
+                            <div class="d-flex">
+                                <div class="activity-icon bg-info bg-opacity-10 text-info me-3">
+                                    <i class="bi bi-cash"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <p class="mb-1 small">
+                                        Payment received:
+                                        <strong>ZMW {{ "{:,.0f}".format(payment.amount|float) if payment.amount else '0' }}</strong>
+                                    </p>
+                                    <small class="text-muted">
+                                        <i class="bi bi-clock me-1"></i>{{ payment.payment_date[:10] if payment.payment_date else 'Recently' }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% if not recent_enrollments and not recent_payments %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-clock-history text-muted fs-1"></i>
+                        <p class="text-muted small mt-2 mb-0">No recent activity</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- System Status -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 py-3">
+                <h5 class="mb-0"><i class="bi bi-hdd-stack text-secondary me-2"></i>System Status</h5>
+            </div>
+            <div class="card-body">
+                <div class="system-status-item d-flex justify-content-between align-items-center mb-3">
+                    <span><i class="bi bi-server me-2"></i>API Server</span>
+                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Online</span>
+                </div>
+                <div class="system-status-item d-flex justify-content-between align-items-center mb-3">
+                    <span><i class="bi bi-database me-2"></i>Database</span>
+                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Connected</span>
+                </div>
+                <div class="system-status-item d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-envelope me-2"></i>Email Service</span>
+                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Active</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.welcome-header {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    padding: 1.5rem;
+    border-radius: 12px;
+    margin: -0.5rem -0.5rem 1.5rem -0.5rem;
+}
+
+.welcome-title {
+    font-weight: 700;
+    color: #1a2744;
+}
+
+.stat-card-enhanced {
+    border-radius: 12px;
+    transition: all 0.3s ease;
+}
+
+.stat-card-enhanced:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1) !important;
+}
+
+.stat-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #1a2744;
+}
+
+.stat-label {
+    font-size: 0.875rem;
+}
+
+.avatar-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+}
+
+.empty-state-icon {
+    font-size: 3rem;
+    opacity: 0.3;
+}
+
+.course-card {
+    transition: all 0.2s ease;
+    background: #f8f9fa;
+}
+
+.course-card:hover {
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.course-title {
+    font-weight: 600;
+    color: #1a2744;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.activity-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.activity-item:last-child {
+    border-bottom: none !important;
+}
+
+.btn-light {
+    border: 1px solid #e9ecef;
+}
+
+.btn-light:hover {
+    background: #e9ecef;
+    border-color: #dee2e6;
+}
+
+.card {
+    border-radius: 12px;
+}
+
+.card-header {
+    border-radius: 12px 12px 0 0 !important;
+}
+
+/* Financial Widgets */
+.financial-widget {
+    transition: all 0.2s ease;
+    border: 1px solid #e9ecef;
+}
+
+.financial-widget:hover {
+    background: #fff !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    transform: translateY(-2px);
+}
+
+.widget-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+}
+
+.financial-details {
+    font-size: 0.9rem;
+}
+</style>
+
+<script>
+// Update current time
+function updateTime() {
+    const now = new Date();
+    const timeString = now.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    });
+    document.getElementById('currentTime').textContent = timeString;
+}
+
+updateTime();
+setInterval(updateTime, 1000);
+</script>
+{% endblock %}

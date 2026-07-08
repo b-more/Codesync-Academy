@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if exercise else 'Create' }} Practical Exercise{% endblock %}
+{% block page_title %}{{ 'Edit' if exercise else 'Create' }} Practical Exercise{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.practical_exercises_list') }}">Practical Exercises</a></li>
+            <li class="breadcrumb-item active">{{ 'Edit' if exercise else 'Create' }}</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white">
+        <h5 class="mb-0">
+            <i class="bi bi-file-earmark-code me-2"></i>
+            {{ 'Edit Exercise' if exercise else 'Create New Exercise' }}
+        </h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" enctype="multipart/form-data" id="exerciseForm">
+            <!-- Course & Location Selection (only for create) -->
+            {% if not exercise %}
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h6 class="text-muted mb-3"><i class="bi bi-geo-alt me-1"></i> Exercise Location</h6>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Course <span class="text-danger">*</span></label>
+                    <select name="course_id" id="courseSelect" class="form-select" required onchange="updateModules()">
+                        <option value="">Select Course</option>
+                        {% for course in courses %}
+                        <option value="{{ course.id }}" data-course-index="{{ loop.index0 }}">
+                            {{ course.title }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Module (Optional)</label>
+                    <select name="module_id" id="moduleSelect" class="form-select" onchange="updateLessons()">
+                        <option value="">Course-level exercise</option>
+                    </select>
+                    <div class="form-text">Leave empty for course-level exercise</div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Lesson (Optional)</label>
+                    <select name="lesson_id" id="lessonSelect" class="form-select">
+                        <option value="">Module-level exercise</option>
+                    </select>
+                    <div class="form-text">Leave empty for module-level exercise</div>
+                </div>
+            </div>
+            <hr class="my-4">
+            {% endif %}
+
+            <!-- Basic Information -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h6 class="text-muted mb-3"><i class="bi bi-info-circle me-1"></i> Basic Information</h6>
+                </div>
+                <div class="col-md-8 mb-3">
+                    <label class="form-label">Exercise Title <span class="text-danger">*</span></label>
+                    <input type="text" name="title" class="form-control" required maxlength="255"
+                           value="{{ exercise.title if exercise else '' }}"
+                           placeholder="e.g., Build a REST API">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Order Index</label>
+                    <input type="number" name="order_index" class="form-control" min="0"
+                           value="{{ exercise.order_index if exercise else 0 }}">
+                </div>
+                <div class="col-12 mb-3">
+                    <label class="form-label">Short Description</label>
+                    <textarea name="description" class="form-control" rows="2"
+                              placeholder="Brief description of this exercise">{{ exercise.description if exercise else '' }}</textarea>
+                </div>
+                <div class="col-12 mb-3">
+                    <label class="form-label">Instructions <span class="text-danger">*</span></label>
+                    <textarea name="instructions" class="form-control" rows="6" required
+                              placeholder="Detailed instructions for students. Include:
+- Step-by-step guidance
+- Expected deliverables
+- Submission format requirements
+- Any specific tools or resources needed">{{ exercise.instructions if exercise else '' }}</textarea>
+                    <div class="form-text">Use clear, detailed instructions. HTML formatting is supported.</div>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Exercise File -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h6 class="text-muted mb-3"><i class="bi bi-file-earmark-arrow-down me-1"></i> Exercise File</h6>
+                </div>
+                <div class="col-12">
+                    {% if exercise and exercise.exercise_file_url %}
+                    <div class="alert alert-info d-flex align-items-center mb-3">
+                        <i class="bi bi-file-earmark-check me-2 fs-4"></i>
+                        <div>
+                            <strong>Current File:</strong> {{ exercise.exercise_file_name or 'exercise_file' }}
+                            <br>
+                            <small>Upload a new file below to replace it.</small>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="upload-zone" id="fileUploadZone">
+                        <div class="upload-icon mb-2">
+                            <i class="bi bi-cloud-arrow-up fs-1 text-muted"></i>
+                        </div>
+                        <div class="upload-text">
+                            <strong>Drag and drop exercise file here</strong><br>
+                            <small class="text-muted">or click to browse (ZIP, PDF, DOCX, etc.)</small>
+                        </div>
+                        <input type="file" id="exerciseFile" name="exercise_file" class="d-none"
+                               accept=".zip,.rar,.pdf,.docx,.doc,.txt,.xlsx,.xls">
+                    </div>
+                    <div class="form-text mt-2">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Upload starter files, templates, or resources students will need. Max 50MB.
+                    </div>
+                    <div id="filePreview" class="mt-2"></div>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Scoring Settings -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h6 class="text-muted mb-3"><i class="bi bi-award me-1"></i> Scoring Settings</h6>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Maximum Score</label>
+                    <div class="input-group">
+                        <input type="number" name="max_score" class="form-control" min="1" max="1000"
+                               value="{{ exercise.max_score if exercise else 100 }}">
+                        <span class="input-group-text">points</span>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">CA Weight</label>
+                    <div class="input-group">
+                        <input type="number" name="weight_percentage" class="form-control" min="1" max="100"
+                               value="{{ exercise.weight_percentage if exercise else 10 }}">
+                        <span class="input-group-text">%</span>
+                    </div>
+                    <div class="form-text">Contribution to Continuous Assessment</div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Late Penalty</label>
+                    <div class="input-group">
+                        <input type="number" name="late_penalty_percentage" class="form-control" min="0" max="100"
+                               value="{{ exercise.late_penalty_percentage if exercise else 10 }}">
+                        <span class="input-group-text">%</span>
+                    </div>
+                    <div class="form-text">Deducted from late submissions</div>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Deadline & Settings -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h6 class="text-muted mb-3"><i class="bi bi-calendar-event me-1"></i> Deadline & Settings</h6>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Due Date (Optional)</label>
+                    <input type="datetime-local" name="due_date" class="form-control"
+                           value="{{ exercise.due_date[:16] if exercise and exercise.due_date else '' }}">
+                    <div class="form-text">Leave empty for no deadline</div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label d-block">&nbsp;</label>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="is_required" id="isRequired"
+                               {% if not exercise or exercise.is_required %}checked{% endif %}>
+                        <label class="form-check-label" for="isRequired">
+                            <strong>Required Exercise</strong>
+                            <br><small class="text-muted">Students must complete this for CA</small>
+                        </label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="allow_late_submission" id="allowLate"
+                               {% if exercise and exercise.allow_late_submission %}checked{% endif %}>
+                        <label class="form-check-label" for="allowLate">
+                            <strong>Allow Late Submissions</strong>
+                            <br><small class="text-muted">With penalty applied</small>
+                        </label>
+                    </div>
+                    {% if exercise %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="is_active" id="isActive"
+                               {% if exercise.is_active %}checked{% endif %}>
+                        <label class="form-check-label" for="isActive">
+                            <strong>Active</strong>
+                            <br><small class="text-muted">Visible to students</small>
+                        </label>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Submit Buttons -->
+            <div class="d-flex justify-content-between pt-3 border-top">
+                <a href="{{ url_for('main.practical_exercises_list') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i> Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>
+                    {{ 'Update Exercise' if exercise else 'Create Exercise' }}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.upload-zone {
+    border: 2px dashed #dee2e6;
+    border-radius: 8px;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: #f8f9fa;
+}
+.upload-zone:hover, .upload-zone.dragover {
+    border-color: #0d6efd;
+    background: #e7f1ff;
+}
+.upload-zone.has-file {
+    border-color: #198754;
+    background: #d1e7dd;
+}
+</style>
+
+<script>
+// Store courses data
+const coursesData = {{ courses | tojson | safe }};
+
+// Course/Module/Lesson dropdowns
+function updateModules() {
+    const courseSelect = document.getElementById('courseSelect');
+    const moduleSelect = document.getElementById('moduleSelect');
+    const lessonSelect = document.getElementById('lessonSelect');
+
+    // Reset dropdowns
+    moduleSelect.innerHTML = '<option value="">Course-level exercise</option>';
+    lessonSelect.innerHTML = '<option value="">Module-level exercise</option>';
+
+    if (!courseSelect.value) return;
+
+    const selectedOption = courseSelect.options[courseSelect.selectedIndex];
+    const courseIndex = parseInt(selectedOption.dataset.courseIndex);
+    const course = coursesData[courseIndex];
+
+    if (!course || !course.modules) return;
+
+    course.modules.forEach(module => {
+        const option = document.createElement('option');
+        option.value = module.id;
+        option.textContent = module.title;
+        option.dataset.moduleId = module.id;
+        moduleSelect.appendChild(option);
+    });
+
+    // Store current course for lesson lookup
+    moduleSelect.dataset.currentCourseIndex = courseIndex;
+}
+
+function updateLessons() {
+    const moduleSelect = document.getElementById('moduleSelect');
+    const lessonSelect = document.getElementById('lessonSelect');
+
+    lessonSelect.innerHTML = '<option value="">Module-level exercise</option>';
+
+    if (!moduleSelect.value) return;
+
+    const courseIndex = parseInt(moduleSelect.dataset.currentCourseIndex);
+    const course = coursesData[courseIndex];
+    if (!course || !course.modules) return;
+
+    const module = course.modules.find(m => m.id === moduleSelect.value);
+    if (!module || !module.lessons) return;
+
+    module.lessons.forEach(lesson => {
+        const option = document.createElement('option');
+        option.value = lesson.id;
+        option.textContent = lesson.title;
+        lessonSelect.appendChild(option);
+    });
+}
+
+// File upload handling
+document.addEventListener('DOMContentLoaded', function() {
+    const zone = document.getElementById('fileUploadZone');
+    const input = document.getElementById('exerciseFile');
+    const preview = document.getElementById('filePreview');
+
+    if (!zone || !input) return;
+
+    zone.addEventListener('click', () => input.click());
+
+    zone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        zone.classList.add('dragover');
+    });
+
+    zone.addEventListener('dragleave', () => {
+        zone.classList.remove('dragover');
+    });
+
+    zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length) {
+            input.files = files;
+            updateFilePreview(zone, files[0], preview);
+        }
+    });
+
+    input.addEventListener('change', () => {
+        if (input.files.length) {
+            updateFilePreview(zone, input.files[0], preview);
+        }
+    });
+});
+
+function updateFilePreview(zone, file, previewEl) {
+    zone.classList.add('has-file');
+    const icon = zone.querySelector('.upload-icon');
+    const text = zone.querySelector('.upload-text');
+
+    if (icon) icon.innerHTML = '<i class="bi bi-check-circle-fill text-success fs-1"></i>';
+    if (text) text.innerHTML = `<strong>${file.name}</strong><br><small class="text-muted">${formatFileSize(file.size)}</small>`;
+
+    if (previewEl) {
+        previewEl.innerHTML = `<div class="alert alert-success py-2 mb-0"><i class="bi bi-file-earmark-check me-2"></i>${file.name}</div>`;
+    }
+}
+
+function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+</script>
+{% endblock %}

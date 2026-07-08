@@ -1,0 +1,428 @@
+{% extends "base.html" %}
+
+{% block title %}Our Instructors - Meet the Experts at CodeSync Academy{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ═══════════════════════════════════════════════════════════════
+       INSTRUCTORS PAGE
+    ═══════════════════════════════════════════════════════════════ */
+
+    .instructors-hero {
+        position: relative;
+        padding: 160px 0 100px;
+        background: var(--gradient-hero);
+        overflow: hidden;
+    }
+
+    .instructors-hero::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+            radial-gradient(circle at 30% 70%, rgba(20, 184, 166, 0.15) 0%, transparent 50%),
+            radial-gradient(circle at 70% 30%, rgba(245, 158, 11, 0.1) 0%, transparent 40%);
+    }
+
+    .instructors-hero-content {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        max-width: 700px;
+        margin: 0 auto;
+    }
+
+    .instructors-hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(20, 184, 166, 0.15);
+        border: 1px solid rgba(20, 184, 166, 0.3);
+        padding: 10px 24px;
+        border-radius: 50px;
+        color: var(--cs-teal-300);
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 24px;
+    }
+
+    .instructors-hero h1 {
+        font-size: clamp(2.5rem, 5vw, 3.5rem);
+        font-weight: 800;
+        color: white;
+        margin-bottom: 20px;
+        line-height: 1.2;
+    }
+
+    .instructors-hero p {
+        font-size: 1.2rem;
+        color: var(--cs-slate-300);
+        line-height: 1.7;
+    }
+
+    /* Instructors Grid */
+    .instructors-section {
+        padding: 100px 0;
+        background: var(--cs-slate-50);
+    }
+
+    .instructors-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 40px;
+    }
+
+    @media (max-width: 991px) {
+        .instructors-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 767px) {
+        .instructors-grid {
+            grid-template-columns: 1fr;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+    }
+
+    .instructor-card {
+        background: white;
+        border-radius: 24px;
+        overflow: hidden;
+        border: 1px solid var(--cs-slate-200);
+        transition: all 0.4s ease;
+        text-decoration: none;
+        display: block;
+    }
+
+    .instructor-card:hover {
+        transform: translateY(-12px);
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+        border-color: var(--cs-teal-300);
+    }
+
+    .instructor-image {
+        position: relative;
+        height: 320px;
+        overflow: hidden;
+    }
+
+    .instructor-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top;
+        transition: transform 0.5s ease;
+    }
+
+    .instructor-card:hover .instructor-image img {
+        transform: scale(1.05);
+    }
+
+    .instructor-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 60px 24px 24px;
+        background: linear-gradient(to top, rgba(15, 23, 42, 0.95) 0%, transparent 100%);
+    }
+
+    .instructor-specialty {
+        display: inline-block;
+        padding: 6px 14px;
+        background: var(--gradient-teal);
+        border-radius: 8px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: white;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .instructor-body {
+        padding: 24px;
+    }
+
+    .instructor-name {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        margin-bottom: 6px;
+    }
+
+    .instructor-title {
+        font-size: 0.95rem;
+        color: var(--cs-teal-600);
+        font-weight: 600;
+        margin-bottom: 12px;
+    }
+
+    .instructor-bio {
+        font-size: 0.9rem;
+        color: var(--cs-slate-500);
+        line-height: 1.6;
+        margin-bottom: 20px;
+    }
+
+    .instructor-meta {
+        display: flex;
+        gap: 20px;
+        padding-top: 16px;
+        border-top: 1px solid var(--cs-slate-100);
+    }
+
+    .instructor-meta-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--cs-slate-500);
+        font-size: 0.85rem;
+    }
+
+    .instructor-meta-item i {
+        color: var(--cs-teal-500);
+    }
+
+    .instructor-socials {
+        display: flex;
+        gap: 10px;
+        margin-left: auto;
+    }
+
+    .instructor-social {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--cs-slate-100);
+        border-radius: 10px;
+        color: var(--cs-slate-600);
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .instructor-social:hover {
+        background: var(--cs-teal-500);
+        color: white;
+    }
+
+    /* View Profile Button */
+    .view-profile-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        padding: 14px;
+        background: var(--cs-slate-900);
+        color: white;
+        border: none;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+    }
+
+    .instructor-card:hover .view-profile-btn {
+        background: var(--cs-teal-600);
+    }
+
+    /* Why Our Instructors Section */
+    .why-instructors {
+        padding: 100px 0;
+        background: white;
+    }
+
+    .why-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 32px;
+    }
+
+    @media (max-width: 991px) {
+        .why-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 575px) {
+        .why-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .why-card {
+        text-align: center;
+        padding: 40px 24px;
+        background: var(--cs-slate-50);
+        border-radius: 20px;
+        transition: all 0.3s ease;
+    }
+
+    .why-card:hover {
+        background: white;
+        box-shadow: var(--shadow-lg);
+        transform: translateY(-8px);
+    }
+
+    .why-icon {
+        width: 72px;
+        height: 72px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--gradient-teal);
+        border-radius: 20px;
+        margin: 0 auto 20px;
+        font-size: 2rem;
+        color: white;
+    }
+
+    .why-card h4 {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--cs-slate-900);
+        margin-bottom: 10px;
+    }
+
+    .why-card p {
+        font-size: 0.9rem;
+        color: var(--cs-slate-500);
+        margin: 0;
+        line-height: 1.6;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="instructors-hero">
+    <div class="container">
+        <div class="instructors-hero-content">
+            <div class="instructors-hero-badge">
+                <i class="bi bi-mortarboard-fill"></i>
+                Industry Experts & Practitioners
+            </div>
+            <h1>Meet Your <span class="text-gradient">Instructors</span></h1>
+            <p>Learn from experienced professionals who bring real-world expertise to the classroom. Our instructors don't just teach theory - they've done the work.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Instructors Grid -->
+<section class="instructors-section">
+    <div class="container">
+        <div class="instructors-grid">
+            {% if instructors %}
+                {% for instructor in instructors %}
+                <a href="{{ url_for('main.instructor_detail', instructor_slug=instructor.slug) }}" class="instructor-card">
+                    <div class="instructor-image">
+                        {% if instructor.image_url %}
+                        <img src="{{ instructor.image_url }}" alt="{{ instructor.name }}">
+                        {% else %}
+                        <div style="width: 100%; height: 100%; background: linear-gradient(135deg, var(--cs-slate-700), var(--cs-slate-800)); display: flex; align-items: center; justify-content: center;">
+                            <i class="bi bi-person-circle" style="font-size: 6rem; color: var(--cs-slate-500);"></i>
+                        </div>
+                        {% endif %}
+                        <div class="instructor-overlay">
+                            <span class="instructor-specialty">{{ instructor.specialty or 'Instructor' }}</span>
+                        </div>
+                    </div>
+                    <div class="instructor-body">
+                        <h3 class="instructor-name">{{ instructor.name }}</h3>
+                        <div class="instructor-title">{{ instructor.title }}</div>
+                        <p class="instructor-bio">{{ instructor.tagline[:150] if instructor.tagline else '' }}{% if instructor.tagline and instructor.tagline|length > 150 %}...{% endif %}</p>
+                        <div class="instructor-meta">
+                            <div class="instructor-meta-item">
+                                <i class="bi bi-briefcase-fill"></i>
+                                <span>{{ instructor.years_experience }}+ Years</span>
+                            </div>
+                            {% if instructor.students_trained %}
+                            <div class="instructor-meta-item">
+                                <i class="bi bi-people-fill"></i>
+                                <span>{{ instructor.students_trained }} Trained</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="view-profile-btn">
+                        View Full Profile <i class="bi bi-arrow-right"></i>
+                    </div>
+                </a>
+                {% endfor %}
+            {% else %}
+            <div class="col-12 text-center py-5">
+                <i class="bi bi-person-badge" style="font-size: 4rem; color: var(--cs-slate-300);"></i>
+                <h4 class="mt-3" style="color: var(--cs-slate-600);">Meet Our Instructors Soon</h4>
+                <p style="color: var(--cs-slate-500);">We're preparing profiles of our expert instructors. Check back soon!</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Why Our Instructors -->
+<section class="why-instructors">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-label">
+                <i class="bi bi-star-fill"></i>
+                Why Learn From Us
+            </span>
+            <h2 class="section-title">What Makes Our Instructors Different</h2>
+            <p class="section-subtitle">Our instructors are selected for their practical experience, not just academic credentials</p>
+        </div>
+
+        <div class="why-grid">
+            <div class="why-card">
+                <div class="why-icon">
+                    <i class="bi bi-briefcase-fill"></i>
+                </div>
+                <h4>Industry Practitioners</h4>
+                <p>They've worked in the field and bring real project experience to every lesson</p>
+            </div>
+            <div class="why-card">
+                <div class="why-icon" style="background: var(--gradient-gold);">
+                    <i class="bi bi-person-check-fill"></i>
+                </div>
+                <h4>Local Context</h4>
+                <p>They understand the Zambian business environment and tailor training accordingly</p>
+            </div>
+            <div class="why-card">
+                <div class="why-icon" style="background: linear-gradient(135deg, #7c3aed, #a78bfa);">
+                    <i class="bi bi-hand-index-thumb-fill"></i>
+                </div>
+                <h4>Hands-On Approach</h4>
+                <p>Every instructor believes in learning by doing, not just watching</p>
+            </div>
+            <div class="why-card">
+                <div class="why-icon" style="background: linear-gradient(135deg, #059669, #10b981);">
+                    <i class="bi bi-chat-heart-fill"></i>
+                </div>
+                <h4>Mentorship Mindset</h4>
+                <p>They're invested in your success beyond just delivering course content</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="cta-section">
+    <div class="cta-content">
+        <h2 class="cta-title">Ready to Learn From the Best?</h2>
+        <p class="cta-subtitle">Join our courses and get hands-on training from industry experts who've been there and done it.</p>
+        <div class="d-flex gap-3 justify-content-center flex-wrap">
+            <a href="{{ url_for('main.courses') }}" class="btn-cs btn-gold-cs">
+                <i class="bi bi-rocket-takeoff"></i>
+                Browse Courses
+            </a>
+            <a href="{{ url_for('main.contact') }}" class="btn-cs btn-secondary-cs">
+                <i class="bi bi-whatsapp"></i>
+                Contact Us
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

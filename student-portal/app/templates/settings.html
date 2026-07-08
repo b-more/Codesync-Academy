@@ -1,0 +1,520 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - Student Portal{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="settings-container">
+    <!-- Notification Preferences -->
+    <div class="section-card">
+        <div class="section-header">
+            <h3><i class="bi bi-bell-fill"></i> Notification Preferences</h3>
+        </div>
+        <div class="section-body">
+            <form id="notificationForm" class="settings-form">
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <h4>Email Notifications</h4>
+                        <p>Receive email notifications about your course progress and updates</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" name="email_notifications"
+                               {% if preferences.email_notifications %}checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <h4>Push Notifications</h4>
+                        <p>Get browser push notifications for important updates</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" name="push_notifications"
+                               {% if preferences.push_notifications %}checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <h4>Weekly Progress Report</h4>
+                        <p>Receive a weekly summary of your learning progress</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" name="weekly_report"
+                               {% if preferences.weekly_report %}checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Learning Preferences -->
+    <div class="section-card">
+        <div class="section-header">
+            <h3><i class="bi bi-mortarboard-fill"></i> Learning Preferences</h3>
+        </div>
+        <div class="section-body">
+            <form id="learningForm" class="settings-form">
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <h4>Auto-play Videos</h4>
+                        <p>Automatically play the next video in a course</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" name="autoplay_videos"
+                               {% if preferences.autoplay_videos %}checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <h4>Show Subtitles</h4>
+                        <p>Display subtitles/captions on video content by default</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" name="show_subtitles"
+                               {% if preferences.show_subtitles %}checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="setting-item column">
+                    <div class="setting-info">
+                        <h4>Preferred Video Quality</h4>
+                        <p>Select your default video playback quality</p>
+                    </div>
+                    <select name="video_quality" class="form-select-cs">
+                        <option value="auto" {% if preferences.video_quality == 'auto' %}selected{% endif %}>Auto (Recommended)</option>
+                        <option value="1080p" {% if preferences.video_quality == '1080p' %}selected{% endif %}>1080p HD</option>
+                        <option value="720p" {% if preferences.video_quality == '720p' %}selected{% endif %}>720p HD</option>
+                        <option value="480p" {% if preferences.video_quality == '480p' %}selected{% endif %}>480p</option>
+                        <option value="360p" {% if preferences.video_quality == '360p' %}selected{% endif %}>360p (Data Saver)</option>
+                    </select>
+                </div>
+                <div class="setting-item column">
+                    <div class="setting-info">
+                        <h4>Daily Learning Goal</h4>
+                        <p>Set your daily learning target to maintain your streak</p>
+                    </div>
+                    <select name="daily_goal_minutes" class="form-select-cs">
+                        <option value="15" {% if preferences.daily_goal_minutes == 15 %}selected{% endif %}>15 minutes</option>
+                        <option value="30" {% if preferences.daily_goal_minutes == 30 %}selected{% endif %}>30 minutes</option>
+                        <option value="45" {% if preferences.daily_goal_minutes == 45 %}selected{% endif %}>45 minutes</option>
+                        <option value="60" {% if preferences.daily_goal_minutes == 60 %}selected{% endif %}>1 hour</option>
+                        <option value="90" {% if preferences.daily_goal_minutes == 90 %}selected{% endif %}>1.5 hours</option>
+                        <option value="120" {% if preferences.daily_goal_minutes == 120 %}selected{% endif %}>2 hours</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Privacy Settings -->
+    <div class="section-card">
+        <div class="section-header">
+            <h3><i class="bi bi-shield-lock-fill"></i> Privacy Settings</h3>
+        </div>
+        <div class="section-body">
+            <form id="privacyForm" class="settings-form">
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <h4>Show on Leaderboard</h4>
+                        <p>Allow your name to appear on the public leaderboard</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" name="show_on_leaderboard"
+                               {% if preferences.show_on_leaderboard != false %}checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <h4>Show Profile to Others</h4>
+                        <p>Allow other students to view your profile and achievements</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" name="public_profile"
+                               {% if preferences.public_profile %}checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <h4>Activity Status</h4>
+                        <p>Show when you're actively learning on the platform</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" name="show_activity_status"
+                               {% if preferences.show_activity_status %}checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Appearance Settings -->
+    <div class="section-card">
+        <div class="section-header">
+            <h3><i class="bi bi-palette-fill"></i> Appearance</h3>
+        </div>
+        <div class="section-body">
+            <form id="appearanceForm" class="settings-form">
+                <div class="setting-item column">
+                    <div class="setting-info">
+                        <h4>Theme</h4>
+                        <p>Choose your preferred color theme</p>
+                    </div>
+                    <div class="theme-selector">
+                        <label class="theme-option">
+                            <input type="radio" name="theme" value="light"
+                                   {% if preferences.theme != 'dark' %}checked{% endif %}>
+                            <span class="theme-preview light">
+                                <i class="bi bi-sun-fill"></i>
+                                Light
+                            </span>
+                        </label>
+                        <label class="theme-option">
+                            <input type="radio" name="theme" value="dark"
+                                   {% if preferences.theme == 'dark' %}checked{% endif %}>
+                            <span class="theme-preview dark">
+                                <i class="bi bi-moon-fill"></i>
+                                Dark
+                            </span>
+                        </label>
+                        <label class="theme-option">
+                            <input type="radio" name="theme" value="system"
+                                   {% if preferences.theme == 'system' %}checked{% endif %}>
+                            <span class="theme-preview system">
+                                <i class="bi bi-laptop"></i>
+                                System
+                            </span>
+                        </label>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Save Button -->
+    <div class="settings-actions">
+        <button type="button" class="btn-cs btn-primary-cs" onclick="saveSettings()">
+            <i class="bi bi-check2"></i> Save Changes
+        </button>
+        <button type="button" class="btn-cs btn-outline-cs" onclick="resetDefaults()">
+            <i class="bi bi-arrow-counterclockwise"></i> Reset to Defaults
+        </button>
+    </div>
+</div>
+
+<style>
+.settings-container {
+    max-width: 800px;
+}
+
+/* Section Card */
+.section-card {
+    background: #ffffff;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+}
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+.section-header h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.section-header h3 i {
+    color: #0d9488;
+    font-size: 1rem;
+}
+.section-body {
+    padding: 1rem;
+}
+
+/* Settings Form */
+.settings-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.setting-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem;
+    background: #f8fafc;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    transition: all 0.2s;
+}
+.setting-item:hover {
+    border-color: #cbd5e1;
+    background: #fff;
+}
+.setting-item.column {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+}
+.setting-info h4 {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0 0 0.25rem 0;
+}
+.setting-info p {
+    font-size: 0.8rem;
+    color: #64748b;
+    margin: 0;
+}
+
+/* Toggle Switch */
+.toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 52px;
+    height: 28px;
+    flex-shrink: 0;
+}
+.toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+.toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #cbd5e1;
+    border-radius: 28px;
+    transition: 0.3s;
+}
+.toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 22px;
+    width: 22px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    border-radius: 50%;
+    transition: 0.3s;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+input:checked + .toggle-slider {
+    background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+}
+input:checked + .toggle-slider:before {
+    transform: translateX(24px);
+}
+input:focus + .toggle-slider {
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.2);
+}
+
+/* Form Select */
+.form-select-cs {
+    padding: 0.75rem 1rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    background: #fff;
+    color: #1e293b;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.form-select-cs:hover {
+    border-color: #cbd5e1;
+}
+.form-select-cs:focus {
+    outline: none;
+    border-color: #0d9488;
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+}
+
+/* Theme Selector */
+.theme-selector {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+}
+.theme-option {
+    cursor: pointer;
+}
+.theme-option input {
+    display: none;
+}
+.theme-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1.25rem 0.75rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #475569;
+    transition: all 0.2s;
+}
+.theme-preview:hover {
+    border-color: #cbd5e1;
+    background: #f8fafc;
+}
+.theme-preview i {
+    font-size: 1.5rem;
+}
+.theme-preview.light i {
+    color: #f59e0b;
+}
+.theme-preview.dark {
+    background: #1e293b;
+    border-color: #334155;
+    color: #f1f5f9;
+}
+.theme-preview.dark i {
+    color: #818cf8;
+}
+.theme-preview.system i {
+    color: #0d9488;
+}
+.theme-option input:checked + .theme-preview {
+    border-color: #0d9488;
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+}
+.theme-option input:checked + .theme-preview.light {
+    background: #f0fdfa;
+}
+.theme-option input:checked + .theme-preview.dark {
+    border-color: #0d9488;
+}
+
+/* Settings Actions */
+.settings-actions {
+    display: flex;
+    gap: 1rem;
+    padding: 1rem 0;
+}
+
+/* Responsive */
+@media (max-width: 576px) {
+    .setting-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    .theme-selector {
+        grid-template-columns: 1fr;
+    }
+    .settings-actions {
+        flex-direction: column;
+    }
+    .settings-actions .btn-cs {
+        width: 100%;
+        justify-content: center;
+    }
+}
+</style>
+
+<script>
+function saveSettings() {
+    const forms = ['notificationForm', 'learningForm', 'privacyForm', 'appearanceForm'];
+    const settings = {};
+
+    forms.forEach(formId => {
+        const form = document.getElementById(formId);
+        if (form) {
+            const formData = new FormData(form);
+            // Get checkbox values
+            form.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                settings[checkbox.name] = checkbox.checked;
+            });
+            // Get select values
+            form.querySelectorAll('select').forEach(select => {
+                settings[select.name] = select.value;
+            });
+            // Get radio values
+            form.querySelectorAll('input[type="radio"]:checked').forEach(radio => {
+                settings[radio.name] = radio.value;
+            });
+        }
+    });
+
+    fetch('{{ url_for("main.update_settings") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(settings)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Settings saved successfully!', 'success');
+        } else {
+            showNotification('Failed to save settings', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('An error occurred while saving settings', 'error');
+    });
+}
+
+function resetDefaults() {
+    if (confirm('Are you sure you want to reset all settings to defaults?')) {
+        // Reset checkboxes to default values
+        document.querySelectorAll('.settings-form input[type="checkbox"]').forEach(cb => {
+            cb.checked = ['email_notifications', 'show_on_leaderboard'].includes(cb.name);
+        });
+        // Reset selects to first option
+        document.querySelectorAll('.settings-form select').forEach(select => {
+            select.selectedIndex = 0;
+        });
+        // Reset theme to light
+        document.querySelector('input[name="theme"][value="light"]').checked = true;
+
+        showNotification('Settings reset to defaults. Click "Save Changes" to apply.', 'info');
+    }
+}
+
+function showNotification(message, type) {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `alert-cs alert-${type}-cs`;
+    notification.innerHTML = `
+        <i class="bi bi-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}-fill"></i>
+        ${message}
+        <button type="button" class="btn-close" onclick="this.parentElement.remove()"></button>
+    `;
+
+    // Insert at top of content area
+    const contentArea = document.querySelector('.content-area');
+    contentArea.insertBefore(notification, contentArea.firstChild);
+
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        notification.remove();
+    }, 5000);
+}
+</script>
+{% endblock %}

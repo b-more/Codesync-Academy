@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}Payment History - CodeSync Academy{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="mb-0">
+                    <i class="bi bi-receipt me-2"></i>Payment History
+                </h2>
+                <a href="{{ url_for('main.my_courses') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Courses
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {% if payments %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Reference</th>
+                                    <th>Course</th>
+                                    <th>Amount</th>
+                                    <th>Method</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in payments %}
+                                <tr>
+                                    <td>
+                                        <code class="text-primary">{{ payment.reference_number }}</code>
+                                    </td>
+                                    <td>{{ payment.course_title or 'N/A' }}</td>
+                                    <td>
+                                        <strong>{{ payment.currency }} {{ "%.2f"|format(payment.amount) }}</strong>
+                                    </td>
+                                    <td>
+                                        {% if payment.payment_method == 'mobile_money' %}
+                                            <span class="badge bg-success-subtle text-success">
+                                                <i class="bi bi-phone me-1"></i>Mobile Money
+                                            </span>
+                                        {% elif payment.payment_method == 'bank_transfer' %}
+                                            <span class="badge bg-info-subtle text-info">
+                                                <i class="bi bi-bank me-1"></i>Bank Transfer
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary">
+                                                <i class="bi bi-cash me-1"></i>Cash
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if payment.status == 'completed' %}
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle me-1"></i>Completed
+                                            </span>
+                                        {% elif payment.status == 'pending' %}
+                                            <span class="badge bg-warning text-dark">
+                                                <i class="bi bi-clock me-1"></i>Pending
+                                            </span>
+                                        {% elif payment.status == 'processing' %}
+                                            <span class="badge bg-info">
+                                                <i class="bi bi-arrow-repeat me-1"></i>Processing
+                                            </span>
+                                        {% elif payment.status == 'awaiting_proof' %}
+                                            <span class="badge bg-warning text-dark">
+                                                <i class="bi bi-upload me-1"></i>Upload Proof
+                                            </span>
+                                        {% elif payment.status == 'awaiting_approval' %}
+                                            <span class="badge bg-primary">
+                                                <i class="bi bi-hourglass-split me-1"></i>Awaiting Approval
+                                            </span>
+                                        {% elif payment.status == 'rejected' %}
+                                            <span class="badge bg-danger">
+                                                <i class="bi bi-x-circle me-1"></i>Rejected
+                                            </span>
+                                        {% elif payment.status == 'failed' %}
+                                            <span class="badge bg-danger">
+                                                <i class="bi bi-exclamation-triangle me-1"></i>Failed
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ payment.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ payment.created_at[:10] if payment.created_at else 'N/A' }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary"
+                                                onclick="viewPaymentDetails('{{ payment.id }}')">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        {% if payment.status == 'awaiting_proof' %}
+                                            <a href="{{ url_for('main.course_payment', course_id=payment.course_id) }}"
+                                               class="btn btn-sm btn-primary">
+                                                <i class="bi bi-upload"></i> Upload
+                                            </a>
+                                        {% endif %}
+                                        {% if payment.status == 'processing' and payment.payment_method == 'mobile_money' %}
+                                            <button class="btn btn-sm btn-info"
+                                                    onclick="checkPaymentStatus('{{ payment.id }}')">
+                                                <i class="bi bi-arrow-repeat"></i> Check
+                                            </button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-receipt display-1 text-muted mb-3"></i>
+                    <h4 class="text-muted">No Payment History</h4>
+                    <p class="text-muted mb-4">You haven't made any payments yet.</p>
+                    <a href="{{ url_for('main.my_courses') }}" class="btn btn-primary">
+                        Browse Courses
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Payment Details Modal -->
+<div class="modal fade" id="paymentDetailsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-receipt me-2"></i>Payment Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="paymentDetailsContent">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function viewPaymentDetails(paymentId) {
+    const modal = new bootstrap.Modal(document.getElementById('paymentDetailsModal'));
+    const content = document.getElementById('paymentDetailsContent');
+
+    content.innerHTML = `
+        <div class="text-center py-4">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    `;
+
+    modal.show();
+
+    fetch(`/api/payments/${paymentId}`)
+        .then(response => response.json())
+        .then(payment => {
+            const statusBadge = getStatusBadge(payment.status);
+            const methodBadge = getMethodBadge(payment.payment_method);
+
+            content.innerHTML = `
+                <div class="payment-details">
+                    <div class="mb-3 p-3 bg-light rounded">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Reference Number</span>
+                            <code class="text-primary fs-6">${payment.reference_number}</code>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted d-block">Course</small>
+                            <strong>${payment.course_title || 'N/A'}</strong>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted d-block">Amount</small>
+                            <strong class="text-success">${payment.currency} ${parseFloat(payment.amount).toFixed(2)}</strong>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted d-block">Method</small>
+                            ${methodBadge}
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted d-block">Status</small>
+                            ${statusBadge}
+                        </div>
+                    </div>
+
+                    ${payment.mobile_number ? `
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Mobile Number</small>
+                        <strong>${payment.mobile_number}</strong>
+                    </div>
+                    ` : ''}
+
+                    ${payment.receipt_number ? `
+                    <div class="mb-3 p-3 bg-success-subtle rounded">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-success">Receipt Number</span>
+                            <code class="text-success fs-6">${payment.receipt_number}</code>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    ${payment.rejection_reason ? `
+                    <div class="alert alert-danger">
+                        <strong>Rejection Reason:</strong><br>
+                        ${payment.rejection_reason}
+                    </div>
+                    ` : ''}
+
+                    ${payment.proof_of_payment_url ? `
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Proof of Payment</small>
+                        <a href="${payment.proof_of_payment_url}" target="_blank" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-file-earmark me-1"></i>${payment.proof_of_payment_name || 'View File'}
+                        </a>
+                    </div>
+                    ` : ''}
+
+                    <div class="row text-muted small">
+                        <div class="col-6">
+                            <i class="bi bi-calendar me-1"></i>Created: ${payment.created_at ? payment.created_at.slice(0, 10) : 'N/A'}
+                        </div>
+                        <div class="col-6">
+                            ${payment.payment_date ? `<i class="bi bi-check-circle me-1"></i>Paid: ${payment.payment_date.slice(0, 10)}` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        })
+        .catch(error => {
+            content.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    Failed to load payment details.
+                </div>
+            `;
+        });
+}
+
+function checkPaymentStatus(paymentId) {
+    const btn = event.target.closest('button');
+    const originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+    fetch(`/api/payments/${paymentId}/check-status`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'completed') {
+                alert('Payment completed successfully! The page will now reload.');
+                location.reload();
+            } else {
+                alert(`Payment Status: ${data.status}\n${data.message || ''}`);
+            }
+        })
+        .catch(error => {
+            alert('Failed to check payment status. Please try again.');
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+        });
+}
+
+function getStatusBadge(status) {
+    const badges = {
+        'completed': '<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Completed</span>',
+        'pending': '<span class="badge bg-warning text-dark"><i class="bi bi-clock me-1"></i>Pending</span>',
+        'processing': '<span class="badge bg-info"><i class="bi bi-arrow-repeat me-1"></i>Processing</span>',
+        'awaiting_proof': '<span class="badge bg-warning text-dark"><i class="bi bi-upload me-1"></i>Upload Proof</span>',
+        'awaiting_approval': '<span class="badge bg-primary"><i class="bi bi-hourglass-split me-1"></i>Awaiting Approval</span>',
+        'rejected': '<span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>Rejected</span>',
+        'failed': '<span class="badge bg-danger"><i class="bi bi-exclamation-triangle me-1"></i>Failed</span>'
+    };
+    return badges[status] || `<span class="badge bg-secondary">${status}</span>`;
+}
+
+function getMethodBadge(method) {
+    const badges = {
+        'mobile_money': '<span class="badge bg-success-subtle text-success"><i class="bi bi-phone me-1"></i>Mobile Money</span>',
+        'bank_transfer': '<span class="badge bg-info-subtle text-info"><i class="bi bi-bank me-1"></i>Bank Transfer</span>',
+        'cash': '<span class="badge bg-secondary-subtle text-secondary"><i class="bi bi-cash me-1"></i>Cash</span>'
+    };
+    return badges[method] || `<span class="badge bg-secondary">${method}</span>`;
+}
+</script>
+{% endblock %}

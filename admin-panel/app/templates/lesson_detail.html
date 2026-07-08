@@ -1,0 +1,1114 @@
+{% extends "base.html" %}
+{% block title %}{{ lesson.title }} - Lesson{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.courses') }}">Courses</a></li>
+                <li class="breadcrumb-item active">Lesson</li>
+            </ol>
+        </nav>
+        <h4 class="mb-0">{{ lesson.title }}</h4>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Main Content -->
+    <div class="col-lg-8">
+        <!-- Lesson Details Card -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-file-text me-2"></i>Lesson Details</h5>
+                <span class="badge bg-{{ 'success' if not lesson.is_locked else 'secondary' }}">
+                    {{ 'Unlocked' if not lesson.is_locked else 'Locked' }}
+                </span>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('main.update_lesson', lesson_id=lesson.id) }}">
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label">Title</label>
+                            <input type="text" class="form-control" name="title" value="{{ lesson.title }}" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Content Type</label>
+                            <select class="form-select" name="content_type">
+                                <option value="video" {% if lesson.content_type == 'video' %}selected{% endif %}>Video</option>
+                                <option value="pdf" {% if lesson.content_type == 'pdf' %}selected{% endif %}>PDF</option>
+                                <option value="text" {% if lesson.content_type == 'text' %}selected{% endif %}>Reading/Text</option>
+                                <option value="pptx" {% if lesson.content_type == 'pptx' %}selected{% endif %}>Presentation</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="2">{{ lesson.description or '' }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Content URL</label>
+                        <input type="text" class="form-control" name="content_url" id="contentUrl" value="{{ lesson.content_url or '' }}" placeholder="YouTube embed URL or file URL">
+                        <small class="text-muted">For YouTube, use embed format: https://www.youtube.com/embed/VIDEO_ID</small>
+                    </div>
+
+                    <!-- Upload Content Section -->
+                    <div class="mb-3">
+                        <label class="form-label">Or Upload Content File</label>
+                        <div class="card border-dashed" id="uploadDropZone">
+                            <div class="card-body text-center py-4">
+                                <input type="file" id="contentFileInput" class="d-none" accept="video/mp4,video/webm,video/quicktime,application/pdf,.pptx,.ppt,.docx,.doc">
+                                <div id="uploadPlaceholder">
+                                    <i class="bi bi-cloud-arrow-up fs-1 text-muted"></i>
+                                    <p class="mb-2">Drag & drop a video or document here, or click to browse</p>
+                                    <small class="text-muted">Supported: MP4, WebM, PDF, PPTX, DOCX (Max 500MB)</small>
+                                    <br>
+                                    <button type="button" class="btn btn-outline-primary mt-2" onclick="document.getElementById('contentFileInput').click()">
+                                        <i class="bi bi-folder2-open me-1"></i> Select File
+                                    </button>
+                                </div>
+                                <div id="uploadProgress" class="d-none">
+                                    <div class="d-flex align-items-center justify-content-center mb-2">
+                                        <i class="bi bi-file-earmark-play fs-3 me-2 text-primary"></i>
+                                        <span id="uploadFileName" class="fw-bold"></span>
+                                    </div>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar progress-bar-striped progress-bar-animated" id="uploadProgressBar" role="progressbar" style="width: 0%">0%</div>
+                                    </div>
+                                    <small class="text-muted mt-1 d-block" id="uploadStatus">Uploading...</small>
+                                </div>
+                                <div id="uploadComplete" class="d-none">
+                                    <i class="bi bi-check-circle-fill fs-1 text-success"></i>
+                                    <p class="mb-0 text-success fw-bold">Upload Complete!</p>
+                                    <small id="uploadedFileUrl" class="text-muted"></small>
+                                    <br>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm mt-2" onclick="resetUpload()">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i> Upload Different File
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% if lesson.content_url and not lesson.content_url.startswith('http') %}
+                        <div class="mt-2 p-2 bg-light rounded">
+                            <small class="text-muted">
+                                <i class="bi bi-file-earmark-check me-1"></i>
+                                Current uploaded file: <strong>{{ lesson.content_url }}</strong>
+                            </small>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% if lesson.content_type == 'text' %}
+                    <div class="mb-3">
+                        <label class="form-label">Content Text (HTML allowed)</label>
+                        <textarea class="form-control" name="content_text" rows="6">{{ lesson.content_text or '' }}</textarea>
+                    </div>
+                    {% endif %}
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Duration (minutes)</label>
+                            <input type="number" class="form-control" name="duration_minutes" value="{{ lesson.duration_minutes or '' }}" min="1">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="form-check mt-4">
+                                <input class="form-check-input" type="checkbox" name="is_locked" id="isLocked" {% if lesson.is_locked %}checked{% endif %}>
+                                <label class="form-check-label" for="isLocked">Locked</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="form-check mt-4">
+                                <input class="form-check-input" type="checkbox" name="is_preview" id="isPreview" {% if lesson.is_preview %}checked{% endif %}>
+                                <label class="form-check-label" for="isPreview">Allow Preview</label>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i> Save Changes
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Materials Section -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-download me-2"></i>Downloadable Materials</h5>
+                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addMaterialModal">
+                    <i class="bi bi-plus"></i> Add Material
+                </button>
+            </div>
+            <div class="card-body">
+                {% if lesson.materials and lesson.materials|length > 0 %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Title</th>
+                                <th>Type</th>
+                                <th>Size</th>
+                                <th>Required</th>
+                                <th width="100">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for material in lesson.materials %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        {% if material.file_type == 'pdf' %}
+                                        <i class="bi bi-file-pdf-fill text-danger me-2 fs-5"></i>
+                                        {% elif material.file_type == 'zip' %}
+                                        <i class="bi bi-file-zip-fill text-warning me-2 fs-5"></i>
+                                        {% elif material.file_type in ['doc', 'docx'] %}
+                                        <i class="bi bi-file-word-fill text-primary me-2 fs-5"></i>
+                                        {% elif material.file_type in ['xls', 'xlsx'] %}
+                                        <i class="bi bi-file-excel-fill text-success me-2 fs-5"></i>
+                                        {% else %}
+                                        <i class="bi bi-file-earmark-fill text-secondary me-2 fs-5"></i>
+                                        {% endif %}
+                                        <div>
+                                            <strong>{{ material.title }}</strong>
+                                            {% if material.description %}
+                                            <br><small class="text-muted">{{ material.description }}</small>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="badge bg-light text-dark">{{ material.file_type|upper }}</span></td>
+                                <td>{% if material.file_size_bytes %}{{ (material.file_size_bytes / 1024 / 1024)|round(2) }} MB{% else %}-{% endif %}</td>
+                                <td>
+                                    {% if material.is_required %}
+                                    <span class="badge bg-danger">Required</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Optional</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <form method="POST" action="{{ url_for('main.delete_material', material_id=material.id) }}" style="display: inline;">
+                                        <input type="hidden" name="lesson_id" value="{{ lesson.id }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this material?')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-folder2-open fs-1"></i>
+                    <p class="mt-2 mb-0">No materials attached to this lesson</p>
+                    <small>Add PDFs, documents, or other resources for students to download</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Quiz Settings Card -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-question-circle me-2"></i>Quiz Settings</h5>
+                {% if lesson.quiz %}
+                <form method="POST" action="{{ url_for('main.delete_quiz', quiz_id=lesson.quiz.id) }}" style="display: inline;">
+                    <input type="hidden" name="lesson_id" value="{{ lesson.id }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this quiz and all its questions?')">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if lesson.quiz %}
+                <form method="POST" action="{{ url_for('main.update_quiz_settings', quiz_id=lesson.quiz.id) }}">
+                    <input type="hidden" name="lesson_id" value="{{ lesson.id }}">
+                    <div class="mb-3">
+                        <label class="form-label">Quiz Title</label>
+                        <input type="text" class="form-control" name="title" value="{{ lesson.quiz.title }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="2">{{ lesson.quiz.description or '' }}</textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label">Time Limit (min)</label>
+                            <input type="number" class="form-control" name="time_limit_minutes" value="{{ lesson.quiz.time_limit_minutes or '' }}" min="1">
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label">Passing Score (%)</label>
+                            <input type="number" class="form-control" name="passing_score" value="{{ lesson.quiz.passing_score or 70 }}" min="0" max="100">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Max Attempts</label>
+                        <input type="number" class="form-control" name="max_attempts" value="{{ lesson.quiz.max_attempts or 3 }}" min="1">
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="shuffle_questions" id="shuffleQuestions" {% if lesson.quiz.shuffle_questions %}checked{% endif %}>
+                            <label class="form-check-label" for="shuffleQuestions">Shuffle Questions</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="show_correct_answers" id="showCorrect" {% if lesson.quiz.show_correct_answers %}checked{% endif %}>
+                            <label class="form-check-label" for="showCorrect">Show Correct Answers After</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_active" id="quizActive" {% if lesson.quiz.is_active is not defined or lesson.quiz.is_active %}checked{% endif %}>
+                            <label class="form-check-label" for="quizActive">Quiz Active</label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-check-lg"></i> Save Quiz Settings
+                    </button>
+                </form>
+                {% else %}
+                <div class="text-center py-3">
+                    <i class="bi bi-clipboard-plus fs-1 text-muted"></i>
+                    <p class="mt-2 mb-3">No quiz attached to this lesson</p>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createQuizModal">
+                        <i class="bi bi-plus-lg me-1"></i> Create Quiz
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Lesson Info</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="d-flex justify-content-between py-2 border-bottom">
+                        <span class="text-muted">Content Type</span>
+                        <span>{{ lesson.content_type|capitalize }}</span>
+                    </li>
+                    <li class="d-flex justify-content-between py-2 border-bottom">
+                        <span class="text-muted">Duration</span>
+                        <span>{{ lesson.duration_minutes or '-' }} min</span>
+                    </li>
+                    <li class="d-flex justify-content-between py-2 border-bottom">
+                        <span class="text-muted">Materials</span>
+                        <span>{{ lesson.materials|length if lesson.materials else 0 }}</span>
+                    </li>
+                    <li class="d-flex justify-content-between py-2 border-bottom">
+                        <span class="text-muted">Status</span>
+                        <span class="badge bg-{{ 'success' if not lesson.is_locked else 'secondary' }}">
+                            {{ 'Unlocked' if not lesson.is_locked else 'Locked' }}
+                        </span>
+                    </li>
+                    {% if lesson.quiz %}
+                    <li class="d-flex justify-content-between py-2">
+                        <span class="text-muted">Quiz</span>
+                        <span class="badge bg-primary">{{ lesson.quiz.time_limit_minutes or 'No limit' }} min</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quiz Questions Section (Full Width) -->
+{% if lesson.quiz %}
+<div class="card mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-list-check me-2"></i>Quiz Questions</h5>
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addQuestionModal">
+            <i class="bi bi-plus-lg me-1"></i> Add Question
+        </button>
+    </div>
+    <div class="card-body">
+        {% if lesson.quiz.questions and lesson.quiz.questions|length > 0 %}
+        <div class="question-list">
+            {% for question in lesson.quiz.questions %}
+            <div class="question-card card mb-3 border">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="d-flex">
+                            <div class="question-number me-3">
+                                <span class="badge bg-primary rounded-pill">{{ loop.index }}</span>
+                            </div>
+                            <div>
+                                <h6 class="mb-1">{{ question.question_text }}</h6>
+                                <div class="mb-2">
+                                    <span class="badge bg-light text-dark me-1">{{ question.question_type|replace('_', ' ')|title }}</span>
+                                    <span class="badge bg-info text-white">{{ question.points }} {{ 'point' if question.points == 1 else 'points' }}</span>
+                                </div>
+
+                                {% if question.question_type == 'multiple_choice' and question.options %}
+                                <div class="options-preview">
+                                    {% for option in question.options %}
+                                    <div class="option-item {% if option.is_correct %}text-success fw-bold{% else %}text-muted{% endif %}">
+                                        {% if option.is_correct %}
+                                        <i class="bi bi-check-circle-fill me-1"></i>
+                                        {% else %}
+                                        <i class="bi bi-circle me-1"></i>
+                                        {% endif %}
+                                        {{ option.text }}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% elif question.question_type == 'true_false' %}
+                                <div class="options-preview">
+                                    <span class="{% if question.correct_answer == 'true' %}text-success fw-bold{% else %}text-muted{% endif %}">
+                                        <i class="bi bi-{% if question.correct_answer == 'true' %}check-circle-fill{% else %}circle{% endif %} me-1"></i>True
+                                    </span>
+                                    <span class="ms-3 {% if question.correct_answer == 'false' %}text-success fw-bold{% else %}text-muted{% endif %}">
+                                        <i class="bi bi-{% if question.correct_answer == 'false' %}check-circle-fill{% else %}circle{% endif %} me-1"></i>False
+                                    </span>
+                                </div>
+                                {% endif %}
+
+                                {% if question.explanation %}
+                                <div class="explanation mt-2 p-2 bg-light rounded">
+                                    <small class="text-muted"><i class="bi bi-lightbulb me-1"></i>Explanation: {{ question.explanation }}</small>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="question-actions">
+                            <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                                    data-bs-toggle="modal" data-bs-target="#editQuestionModal{{ loop.index }}">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <form method="POST" action="{{ url_for('main.delete_question', question_id=question.id) }}" style="display: inline;">
+                                <input type="hidden" name="lesson_id" value="{{ lesson.id }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this question?')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edit Question Modal for this question -->
+            <div class="modal fade" id="editQuestionModal{{ loop.index }}" tabindex="-1">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <form method="POST" action="{{ url_for('main.update_question', question_id=question.id) }}">
+                            <input type="hidden" name="lesson_id" value="{{ lesson.id }}">
+                            <div class="modal-header">
+                                <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>Edit Question {{ loop.index }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Question Text <span class="text-danger">*</span></label>
+                                    <textarea class="form-control" name="question_text" rows="3" required>{{ question.question_text }}</textarea>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Question Type</label>
+                                        <select class="form-select" name="question_type" id="editQuestionType{{ loop.index }}" onchange="toggleEditQuestionOptions({{ loop.index }}, this.value)">
+                                            <option value="multiple_choice" {% if question.question_type == 'multiple_choice' %}selected{% endif %}>Multiple Choice</option>
+                                            <option value="true_false" {% if question.question_type == 'true_false' %}selected{% endif %}>True/False</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Points</label>
+                                        <input type="number" class="form-control" name="points" value="{{ question.points }}" min="1" max="100">
+                                    </div>
+                                </div>
+
+                                <!-- Multiple Choice Options -->
+                                <div id="editMcOptions{{ loop.index }}" {% if question.question_type != 'multiple_choice' %}class="d-none"{% endif %}>
+                                    <label class="form-label">Answer Options</label>
+                                    {% for i in range(4) %}
+                                    <div class="input-group mb-2">
+                                        <div class="input-group-text">
+                                            <input type="radio" name="correct_option" value="{{ i }}"
+                                                   {% if question.options and question.options|length > i and question.options[i].is_correct %}checked{% endif %}>
+                                        </div>
+                                        <input type="text" class="form-control" name="option_{{ i }}"
+                                               value="{{ question.options[i].text if question.options and question.options|length > i else '' }}"
+                                               placeholder="Option {{ i + 1 }}">
+                                    </div>
+                                    {% endfor %}
+                                    <small class="text-muted">Select the radio button next to the correct answer</small>
+                                </div>
+
+                                <!-- True/False Options -->
+                                <div id="editTfOptions{{ loop.index }}" {% if question.question_type != 'true_false' %}class="d-none"{% endif %}>
+                                    <label class="form-label">Correct Answer</label>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="correct_answer" value="true" id="editTrue{{ loop.index }}"
+                                               {% if question.correct_answer == 'true' %}checked{% endif %}>
+                                        <label class="form-check-label" for="editTrue{{ loop.index }}">True</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="correct_answer" value="false" id="editFalse{{ loop.index }}"
+                                               {% if question.correct_answer == 'false' %}checked{% endif %}>
+                                        <label class="form-check-label" for="editFalse{{ loop.index }}">False</label>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3 mt-3">
+                                    <label class="form-label">Explanation (shown after answer)</label>
+                                    <textarea class="form-control" name="explanation" rows="2" placeholder="Explain why this is the correct answer...">{{ question.explanation or '' }}</textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-lg me-1"></i> Save Changes
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="card bg-light border-0 mt-3">
+            <div class="card-body text-center py-3">
+                <strong>{{ lesson.quiz.questions|length }}</strong> {{ 'question' if lesson.quiz.questions|length == 1 else 'questions' }} |
+                <strong>{{ lesson.quiz.questions|sum(attribute='points') }}</strong> total points
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted">
+            <i class="bi bi-question-circle fs-1"></i>
+            <p class="mt-2 mb-3">No questions added to this quiz yet</p>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addQuestionModal">
+                <i class="bi bi-plus-lg me-1"></i> Add First Question
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add Question Modal -->
+<div class="modal fade" id="addQuestionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('main.add_question', quiz_id=lesson.quiz.id) }}">
+                <input type="hidden" name="lesson_id" value="{{ lesson.id }}">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Add Question</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Question Text <span class="text-danger">*</span></label>
+                        <textarea class="form-control" name="question_text" rows="3" required placeholder="Enter your question here..."></textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Question Type</label>
+                            <select class="form-select" name="question_type" id="addQuestionType" onchange="toggleAddQuestionOptions(this.value)">
+                                <option value="multiple_choice">Multiple Choice</option>
+                                <option value="true_false">True/False</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Points</label>
+                            <input type="number" class="form-control" name="points" value="1" min="1" max="100">
+                        </div>
+                    </div>
+
+                    <!-- Multiple Choice Options -->
+                    <div id="addMcOptions">
+                        <label class="form-label">Answer Options</label>
+                        <div id="optionsContainer">
+                            {% for i in range(4) %}
+                            <div class="input-group mb-2 option-row">
+                                <div class="input-group-text">
+                                    <input type="radio" name="correct_option" value="{{ i }}" {% if i == 0 %}checked{% endif %}>
+                                </div>
+                                <input type="text" class="form-control" name="option_{{ i }}" placeholder="Option {{ i + 1 }}" {% if i < 2 %}required{% endif %}>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <small class="text-muted">Select the radio button next to the correct answer. At least 2 options required.</small>
+                    </div>
+
+                    <!-- True/False Options -->
+                    <div id="addTfOptions" class="d-none">
+                        <label class="form-label">Correct Answer</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="correct_answer" value="true" id="addTrue" checked>
+                            <label class="form-check-label" for="addTrue">True</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="correct_answer" value="false" id="addFalse">
+                            <label class="form-check-label" for="addFalse">False</label>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 mt-3">
+                        <label class="form-label">Explanation (shown after answer)</label>
+                        <textarea class="form-control" name="explanation" rows="2" placeholder="Explain why this is the correct answer..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i> Add Question
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Add Material Modal -->
+<div class="modal fade" id="addMaterialModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('main.create_material', lesson_id=lesson.id) }}" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Downloadable Material</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <ul class="nav nav-tabs mb-3" role="tablist">
+                        <li class="nav-item">
+                            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#uploadTab" type="button">Upload File</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#urlTab" type="button">Use URL</button>
+                        </li>
+                    </ul>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="uploadTab">
+                            <div class="mb-3">
+                                <label class="form-label">Select File</label>
+                                <input type="file" class="form-control" name="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.txt">
+                                <small class="text-muted">PDF, Word, Excel, PowerPoint, ZIP (Max 50MB)</small>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="urlTab">
+                            <div class="mb-3">
+                                <label class="form-label">File URL</label>
+                                <input type="text" class="form-control" name="file_url" placeholder="https://example.com/file.pdf">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">File Type</label>
+                                <select class="form-select" name="file_type">
+                                    <option value="pdf">PDF</option>
+                                    <option value="doc">Word Document</option>
+                                    <option value="xls">Excel Spreadsheet</option>
+                                    <option value="ppt">PowerPoint</option>
+                                    <option value="zip">ZIP Archive</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Material Title *</label>
+                        <input type="text" class="form-control" name="title" required placeholder="e.g., Course Slides Week 1">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="2" placeholder="Brief description of this material"></textarea>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="is_required" id="materialRequired">
+                        <label class="form-check-label" for="materialRequired">
+                            Required material (students must download)
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Material</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Create Quiz Modal -->
+<div class="modal fade" id="createQuizModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('main.create_quiz', lesson_id=lesson.id) }}" id="createQuizForm">
+                <input type="hidden" name="question_count" id="questionCount" value="1">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-clipboard-plus me-2"></i>Create Quiz</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Quiz Settings Section -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0"><i class="bi bi-gear me-2"></i>Quiz Settings</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Quiz Title <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" name="title" value="Quiz: {{ lesson.title }}" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Quiz Type</label>
+                                    <select class="form-select" name="quiz_type">
+                                        <option value="lesson">Lesson Quiz</option>
+                                        <option value="module">Module Assessment</option>
+                                        <option value="pre_test">Pre-Test</option>
+                                        <option value="final">Final Exam</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Description</label>
+                                <textarea class="form-control" name="description" rows="2" placeholder="Brief description of this quiz..."></textarea>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Time Limit (minutes)</label>
+                                    <input type="number" class="form-control" name="time_limit_minutes" placeholder="No limit" min="1">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Passing Score (%)</label>
+                                    <input type="number" class="form-control" name="passing_score" value="70" min="0" max="100">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Max Attempts</label>
+                                    <input type="number" class="form-control" name="max_attempts" value="3" min="1">
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="shuffle_questions" id="newShuffleQ">
+                                        <label class="form-check-label" for="newShuffleQ">Shuffle question order</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="show_correct_answers" id="newShowAnswers" checked>
+                                        <label class="form-check-label" for="newShowAnswers">Show correct answers after submission</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Questions Section -->
+                    <div class="card">
+                        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0"><i class="bi bi-list-check me-2"></i>Questions</h6>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="addQuestionBlock()">
+                                <i class="bi bi-plus-lg me-1"></i> Add Question
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div id="questionsContainer">
+                                <!-- Question 1 -->
+                                <div class="question-block card mb-3 border" data-index="0">
+                                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                                        <span class="fw-bold">Question 1</span>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeQuestionBlock(this)" style="display:none;">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">Question Text <span class="text-danger">*</span></label>
+                                            <textarea class="form-control" name="question_0_text" rows="2" required placeholder="Enter your question here..."></textarea>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Question Type</label>
+                                                <select class="form-select" name="question_0_type" onchange="toggleNewQuestionOptions(0, this.value)">
+                                                    <option value="multiple_choice">Multiple Choice</option>
+                                                    <option value="true_false">True/False</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Points</label>
+                                                <input type="number" class="form-control" name="question_0_points" value="1" min="1">
+                                            </div>
+                                        </div>
+
+                                        <!-- Multiple Choice Options -->
+                                        <div id="newMcOptions0">
+                                            <label class="form-label">Answer Options</label>
+                                            <div class="input-group mb-2">
+                                                <div class="input-group-text"><input type="radio" name="question_0_correct" value="0" checked></div>
+                                                <input type="text" class="form-control" name="question_0_option_0" placeholder="Option A" required>
+                                            </div>
+                                            <div class="input-group mb-2">
+                                                <div class="input-group-text"><input type="radio" name="question_0_correct" value="1"></div>
+                                                <input type="text" class="form-control" name="question_0_option_1" placeholder="Option B" required>
+                                            </div>
+                                            <div class="input-group mb-2">
+                                                <div class="input-group-text"><input type="radio" name="question_0_correct" value="2"></div>
+                                                <input type="text" class="form-control" name="question_0_option_2" placeholder="Option C">
+                                            </div>
+                                            <div class="input-group mb-2">
+                                                <div class="input-group-text"><input type="radio" name="question_0_correct" value="3"></div>
+                                                <input type="text" class="form-control" name="question_0_option_3" placeholder="Option D">
+                                            </div>
+                                            <small class="text-muted">Select the radio button next to the correct answer</small>
+                                        </div>
+
+                                        <!-- True/False Options -->
+                                        <div id="newTfOptions0" class="d-none">
+                                            <label class="form-label">Correct Answer</label>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="question_0_correct" value="true" id="newTrue0" checked>
+                                                <label class="form-check-label" for="newTrue0">True</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="question_0_correct" value="false" id="newFalse0">
+                                                <label class="form-check-label" for="newFalse0">False</label>
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-0 mt-3">
+                                            <label class="form-label">Explanation (optional)</label>
+                                            <textarea class="form-control" name="question_0_explanation" rows="2" placeholder="Explain why this is the correct answer..."></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-1"></i> Create Quiz
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.border-dashed {
+    border: 2px dashed #dee2e6 !important;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+.border-dashed:hover {
+    border-color: #0d6efd !important;
+    background-color: #f8f9fa;
+}
+.border-dashed.border-primary {
+    border-color: #0d6efd !important;
+}
+.question-card {
+    transition: all 0.2s;
+}
+.question-card:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.question-number .badge {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.875rem;
+}
+.options-preview {
+    font-size: 0.875rem;
+}
+.option-item {
+    padding: 2px 0;
+}
+.question-block {
+    transition: all 0.2s;
+}
+.question-block:hover {
+    border-color: #adb5bd !important;
+}
+</style>
+
+<script>
+// ===== Content File Upload =====
+const uploadDropZone = document.getElementById('uploadDropZone');
+const contentFileInput = document.getElementById('contentFileInput');
+const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+const uploadProgress = document.getElementById('uploadProgress');
+const uploadComplete = document.getElementById('uploadComplete');
+const uploadProgressBar = document.getElementById('uploadProgressBar');
+const uploadFileName = document.getElementById('uploadFileName');
+const uploadStatus = document.getElementById('uploadStatus');
+const uploadedFileUrl = document.getElementById('uploadedFileUrl');
+const contentUrlInput = document.getElementById('contentUrl');
+
+// Drag and drop handlers
+uploadDropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadDropZone.classList.add('border-primary', 'bg-light');
+});
+
+uploadDropZone.addEventListener('dragleave', (e) => {
+    e.preventDefault();
+    uploadDropZone.classList.remove('border-primary', 'bg-light');
+});
+
+uploadDropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadDropZone.classList.remove('border-primary', 'bg-light');
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        handleFileUpload(files[0]);
+    }
+});
+
+// File input change handler
+contentFileInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+        handleFileUpload(e.target.files[0]);
+    }
+});
+
+function handleFileUpload(file) {
+    // Validate file size (500MB max)
+    const maxSize = 500 * 1024 * 1024;
+    if (file.size > maxSize) {
+        alert('File is too large. Maximum size is 500MB.');
+        return;
+    }
+
+    // Show progress
+    uploadPlaceholder.classList.add('d-none');
+    uploadProgress.classList.remove('d-none');
+    uploadComplete.classList.add('d-none');
+    uploadFileName.textContent = file.name;
+    uploadProgressBar.style.width = '0%';
+    uploadProgressBar.textContent = '0%';
+    uploadStatus.textContent = 'Uploading...';
+
+    // Create FormData
+    const formData = new FormData();
+    formData.append('file', file);
+
+    // XMLHttpRequest for progress tracking
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/lessons/{{ lesson.id }}/upload-content', true);
+
+    xhr.upload.addEventListener('progress', (e) => {
+        if (e.lengthComputable) {
+            const percent = Math.round((e.loaded / e.total) * 100);
+            uploadProgressBar.style.width = percent + '%';
+            uploadProgressBar.textContent = percent + '%';
+            if (percent === 100) {
+                uploadStatus.textContent = 'Processing...';
+            }
+        }
+    });
+
+    xhr.addEventListener('load', () => {
+        if (xhr.status === 200) {
+            const response = JSON.parse(xhr.responseText);
+            uploadProgress.classList.add('d-none');
+            uploadComplete.classList.remove('d-none');
+            uploadedFileUrl.textContent = response.url;
+            contentUrlInput.value = response.url;
+
+            // Update content type dropdown if present
+            const contentTypeSelect = document.querySelector('select[name="content_type"]');
+            if (contentTypeSelect && response.content_type) {
+                contentTypeSelect.value = response.content_type;
+            }
+        } else {
+            let errorMsg = 'Upload failed';
+            try {
+                const response = JSON.parse(xhr.responseText);
+                errorMsg = response.error || errorMsg;
+            } catch (e) {}
+            alert(errorMsg);
+            resetUpload();
+        }
+    });
+
+    xhr.addEventListener('error', () => {
+        alert('Upload failed. Please try again.');
+        resetUpload();
+    });
+
+    xhr.send(formData);
+}
+
+function resetUpload() {
+    uploadPlaceholder.classList.remove('d-none');
+    uploadProgress.classList.add('d-none');
+    uploadComplete.classList.add('d-none');
+    contentFileInput.value = '';
+}
+
+// Toggle question options for Add Question modal
+function toggleAddQuestionOptions(type) {
+    const mcOptions = document.getElementById('addMcOptions');
+    const tfOptions = document.getElementById('addTfOptions');
+
+    if (type === 'multiple_choice') {
+        mcOptions.classList.remove('d-none');
+        tfOptions.classList.add('d-none');
+    } else {
+        mcOptions.classList.add('d-none');
+        tfOptions.classList.remove('d-none');
+    }
+}
+
+// Toggle question options for Edit Question modals
+function toggleEditQuestionOptions(index, type) {
+    const mcOptions = document.getElementById('editMcOptions' + index);
+    const tfOptions = document.getElementById('editTfOptions' + index);
+
+    if (type === 'multiple_choice') {
+        mcOptions.classList.remove('d-none');
+        tfOptions.classList.add('d-none');
+    } else {
+        mcOptions.classList.add('d-none');
+        tfOptions.classList.remove('d-none');
+    }
+}
+
+// Toggle question options for new quiz creation
+function toggleNewQuestionOptions(index, type) {
+    const mcOptions = document.getElementById('newMcOptions' + index);
+    const tfOptions = document.getElementById('newTfOptions' + index);
+
+    if (type === 'multiple_choice') {
+        mcOptions.classList.remove('d-none');
+        tfOptions.classList.add('d-none');
+    } else {
+        mcOptions.classList.add('d-none');
+        tfOptions.classList.remove('d-none');
+    }
+}
+
+// Question counter for new quiz
+let questionCounter = 1;
+
+function addQuestionBlock() {
+    const container = document.getElementById('questionsContainer');
+    const index = questionCounter;
+
+    const questionHtml = `
+        <div class="question-block card mb-3 border" data-index="${index}">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold">Question ${index + 1}</span>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeQuestionBlock(this)">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Question Text <span class="text-danger">*</span></label>
+                    <textarea class="form-control" name="question_${index}_text" rows="2" required placeholder="Enter your question here..."></textarea>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Question Type</label>
+                        <select class="form-select" name="question_${index}_type" onchange="toggleNewQuestionOptions(${index}, this.value)">
+                            <option value="multiple_choice">Multiple Choice</option>
+                            <option value="true_false">True/False</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Points</label>
+                        <input type="number" class="form-control" name="question_${index}_points" value="1" min="1">
+                    </div>
+                </div>
+
+                <div id="newMcOptions${index}">
+                    <label class="form-label">Answer Options</label>
+                    <div class="input-group mb-2">
+                        <div class="input-group-text"><input type="radio" name="question_${index}_correct" value="0" checked></div>
+                        <input type="text" class="form-control" name="question_${index}_option_0" placeholder="Option A" required>
+                    </div>
+                    <div class="input-group mb-2">
+                        <div class="input-group-text"><input type="radio" name="question_${index}_correct" value="1"></div>
+                        <input type="text" class="form-control" name="question_${index}_option_1" placeholder="Option B" required>
+                    </div>
+                    <div class="input-group mb-2">
+                        <div class="input-group-text"><input type="radio" name="question_${index}_correct" value="2"></div>
+                        <input type="text" class="form-control" name="question_${index}_option_2" placeholder="Option C">
+                    </div>
+                    <div class="input-group mb-2">
+                        <div class="input-group-text"><input type="radio" name="question_${index}_correct" value="3"></div>
+                        <input type="text" class="form-control" name="question_${index}_option_3" placeholder="Option D">
+                    </div>
+                    <small class="text-muted">Select the radio button next to the correct answer</small>
+                </div>
+
+                <div id="newTfOptions${index}" class="d-none">
+                    <label class="form-label">Correct Answer</label>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="question_${index}_correct" value="true" id="newTrue${index}" checked>
+                        <label class="form-check-label" for="newTrue${index}">True</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="question_${index}_correct" value="false" id="newFalse${index}">
+                        <label class="form-check-label" for="newFalse${index}">False</label>
+                    </div>
+                </div>
+
+                <div class="mb-0 mt-3">
+                    <label class="form-label">Explanation (optional)</label>
+                    <textarea class="form-control" name="question_${index}_explanation" rows="2" placeholder="Explain why this is the correct answer..."></textarea>
+                </div>
+            </div>
+        </div>
+    `;
+
+    container.insertAdjacentHTML('beforeend', questionHtml);
+    questionCounter++;
+    updateQuestionCount();
+
+    // Show delete button on first question if there's more than one
+    updateDeleteButtons();
+}
+
+function removeQuestionBlock(btn) {
+    const block = btn.closest('.question-block');
+    block.remove();
+    updateQuestionNumbers();
+    updateQuestionCount();
+    updateDeleteButtons();
+}
+
+function updateQuestionNumbers() {
+    const blocks = document.querySelectorAll('.question-block');
+    blocks.forEach((block, i) => {
+        block.querySelector('.fw-bold').textContent = `Question ${i + 1}`;
+    });
+}
+
+function updateQuestionCount() {
+    const count = document.querySelectorAll('.question-block').length;
+    document.getElementById('questionCount').value = count;
+}
+
+function updateDeleteButtons() {
+    const blocks = document.querySelectorAll('.question-block');
+    blocks.forEach((block, i) => {
+        const deleteBtn = block.querySelector('.btn-outline-danger');
+        if (deleteBtn) {
+            deleteBtn.style.display = blocks.length > 1 ? 'inline-block' : 'none';
+        }
+    });
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updateQuestionCount();
+    updateDeleteButtons();
+});
+</script>
+{% endblock %}

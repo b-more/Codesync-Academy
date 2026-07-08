@@ -1,0 +1,35 @@
+# Secrets & credentials
+.env
+.env.*
+!.env.example
+cookies.txt
+
+# Personal signature images
+*_Signature.png
+Blessmore_Mulenga_Signature.png
+MulengaFrancis_Signature.png
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# Build / cache
+dist/
+build/
+.cache/
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,348 @@
+{% extends "base.html" %}
+{% block title %}Edit Course{% endblock %}
+{% block page_title %}Edit Course{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.courses') }}">Courses</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('main.course_detail', course_id=course.id) }}">{{ course.title }}</a></li>
+                <li class="breadcrumb-item active">Edit</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<form action="{{ url_for('main.edit_course', course_id=course.id) }}" method="POST" enctype="multipart/form-data">
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Course Image -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-image me-2"></i>Course Image</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="image-preview-container" id="imagePreviewContainer">
+                                {% if course.thumbnail %}
+                                <img id="imagePreview" class="img-preview" src="{{ course.thumbnail }}" alt="Course thumbnail">
+                                <div id="imagePlaceholder" class="image-placeholder d-none">
+                                    <i class="bi bi-image text-muted"></i>
+                                    <span class="text-muted small">No image</span>
+                                </div>
+                                {% else %}
+                                <div id="imagePlaceholder" class="image-placeholder">
+                                    <i class="bi bi-image text-muted"></i>
+                                    <span class="text-muted small">No image</span>
+                                </div>
+                                <img id="imagePreview" class="img-preview d-none" alt="Course thumbnail">
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="upload-zone" id="courseImageZone" onclick="document.getElementById('courseImage').click()">
+                                <i class="bi bi-cloud-arrow-up fs-2 text-muted"></i>
+                                <p class="mb-1"><strong>Click to upload</strong> or drag and drop</p>
+                                <small class="text-muted">PNG, JPG, WEBP (max 5MB, recommended 800x450px)</small>
+                            </div>
+                            <input type="file" id="courseImage" name="course_image" accept="image/png,image/jpeg,image/webp" class="d-none" onchange="previewCourseImage(this)">
+                            <div class="mt-2">
+                                <small class="text-muted">Or enter image URL:</small>
+                                <input type="text" class="form-control form-control-sm mt-1" name="thumbnail_url" placeholder="https://example.com/image.jpg" value="{{ course.thumbnail if course.thumbnail and course.thumbnail.startswith('http') else '' }}">
+                            </div>
+                            {% if course.thumbnail %}
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" name="remove_image" id="removeImage">
+                                <label class="form-check-label text-danger small" for="removeImage">
+                                    <i class="bi bi-trash me-1"></i>Remove current image
+                                </label>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Basic Info -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Basic Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Course Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="title" value="{{ course.title }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Category</label>
+                            <select class="form-select" name="category_id">
+                                <option value="">Select Category</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}" {% if course.category and course.category.id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Difficulty Level</label>
+                            <select class="form-select" name="difficulty_level">
+                                <option value="beginner" {% if course.difficulty_level == 'beginner' %}selected{% endif %}>Beginner</option>
+                                <option value="intermediate" {% if course.difficulty_level == 'intermediate' %}selected{% endif %}>Intermediate</option>
+                                <option value="advanced" {% if course.difficulty_level == 'advanced' %}selected{% endif %}>Advanced</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Delivery Mode</label>
+                            <select class="form-select" name="delivery_mode">
+                                <option value="online" {% if course.delivery_mode == 'online' %}selected{% endif %}>Online</option>
+                                <option value="physical" {% if course.delivery_mode == 'physical' %}selected{% endif %}>Physical</option>
+                                <option value="blended" {% if course.delivery_mode == 'blended' %}selected{% endif %}>Blended</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Short Description</label>
+                            <textarea class="form-control" name="short_description" rows="2" placeholder="Brief overview of the course...">{{ course.short_description or '' }}</textarea>
+                            <small class="text-muted">This appears in course cards and search results.</small>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Full Description</label>
+                            <textarea class="form-control" name="full_description" rows="6" placeholder="Detailed course description...">{{ course.full_description or '' }}</textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Prerequisites</label>
+                            <textarea class="form-control" name="prerequisites" rows="2" placeholder="What students should know before taking this course...">{{ course.prerequisites or '' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pricing & Duration -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-cash me-2"></i>Pricing & Duration</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Price (ZMW) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">ZMW</span>
+                                <input type="number" class="form-control" name="price" value="{{ course.price }}" required min="0" step="0.01">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Duration (Hours)</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="duration_hours" value="{{ course.duration_hours or '' }}" min="1">
+                                <span class="input-group-text">hours</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Schedule -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-calendar me-2"></i>Schedule</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" class="form-control" name="start_date" value="{{ course.start_date[:10] if course.start_date else '' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">End Date</label>
+                            <input type="date" class="form-control" name="end_date" value="{{ course.end_date[:10] if course.end_date else '' }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Publish Status -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-toggle-on me-2"></i>Status</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span>Published</span>
+                        <span class="badge bg-{% if course.is_published %}success{% else %}secondary{% endif %} fs-6">
+                            {{ 'Yes' if course.is_published else 'No' }}
+                        </span>
+                    </div>
+                    <p class="text-muted small mb-0">
+                        {% if course.is_published %}
+                        This course is visible to students and accepting enrollments.
+                        {% else %}
+                        This course is in draft mode and not visible to students.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Options -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-gear me-2"></i>Options</h5>
+                </div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="is_featured" id="isFeatured" {% if course.is_featured %}checked{% endif %}>
+                        <label class="form-check-label" for="isFeatured">
+                            <i class="bi bi-star text-warning me-1"></i>Feature on Homepage
+                        </label>
+                    </div>
+                    <p class="text-muted small mb-0">Featured courses appear prominently on the website homepage.</p>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-lg me-2"></i>Save Changes
+                        </button>
+                        <a href="{{ url_for('main.course_detail', course_id=course.id) }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-lg me-2"></i>Cancel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<style>
+/* Image Upload Styles */
+.image-preview-container {
+    width: 100%;
+    height: 150px;
+    border: 2px dashed #dee2e6;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f9fa;
+}
+
+.image-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #6c757d;
+}
+
+.image-placeholder i {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.img-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.upload-zone {
+    border: 2px dashed #dee2e6;
+    border-radius: 8px;
+    padding: 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: #f8f9fa;
+}
+
+.upload-zone:hover {
+    border-color: #0d6efd;
+    background: #e7f1ff;
+}
+
+.upload-zone.dragover {
+    border-color: #0d6efd;
+    background: #e7f1ff;
+}
+
+.upload-zone.has-file {
+    border-color: #198754;
+    background: #d1e7dd;
+}
+</style>
+
+<script>
+// Course image preview
+function previewCourseImage(input) {
+    const preview = document.getElementById('imagePreview');
+    const placeholder = document.getElementById('imagePlaceholder');
+    const uploadZone = document.getElementById('courseImageZone');
+
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+
+        // Validate file size (5MB max)
+        if (file.size > 5 * 1024 * 1024) {
+            alert('File size must be less than 5MB');
+            input.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.src = e.target.result;
+            preview.classList.remove('d-none');
+            placeholder.classList.add('d-none');
+            uploadZone.classList.add('has-file');
+            uploadZone.innerHTML = `
+                <i class="bi bi-check-circle-fill fs-2 text-success"></i>
+                <p class="mb-1 text-success"><strong>${file.name}</strong></p>
+                <small class="text-muted">${(file.size / 1024 / 1024).toFixed(2)} MB - Click to change</small>
+            `;
+
+            // Uncheck remove image if a new file is selected
+            const removeCheckbox = document.getElementById('removeImage');
+            if (removeCheckbox) {
+                removeCheckbox.checked = false;
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+// Drag and drop support
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadZone = document.getElementById('courseImageZone');
+    if (uploadZone) {
+        uploadZone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            this.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            this.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            this.classList.remove('dragover');
+            const input = document.getElementById('courseImage');
+            if (e.dataTransfer.files.length) {
+                input.files = e.dataTransfer.files;
+                previewCourseImage(input);
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

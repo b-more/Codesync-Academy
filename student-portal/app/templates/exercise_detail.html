@@ -1,0 +1,761 @@
+{% extends "base.html" %}
+{% block title %}{{ exercise.title }} - Practical Exercise{% endblock %}
+{% block page_title %}{{ exercise.title }}{% endblock %}
+
+{% block content %}
+<div class="exercise-detail-container">
+    <!-- Header -->
+    <div class="exercise-header">
+        <a href="{{ url_for('main.course_exercises', enrollment_id=enrollment.id) }}" class="back-link">
+            <i class="bi bi-arrow-left"></i> Back to Exercises
+        </a>
+        <div class="exercise-title-row">
+            <h1>{{ exercise.title }}</h1>
+            <div class="exercise-badges">
+                {% if exercise.is_locked %}
+                <span class="badge badge-locked"><i class="bi bi-lock-fill"></i> Locked</span>
+                {% endif %}
+                {% if exercise.is_required %}
+                <span class="badge badge-required">Required</span>
+                {% else %}
+                <span class="badge badge-optional">Optional</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="exercise-grid">
+        <!-- Main Content -->
+        <div class="exercise-main">
+            <!-- Instructions Card -->
+            <div class="card instructions-card">
+                <div class="card-header">
+                    <h2><i class="bi bi-list-check"></i> Instructions</h2>
+                </div>
+                <div class="card-body">
+                    <div class="instructions-content">
+                        {{ exercise.instructions|safe }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submission Form -->
+            <div class="card submission-card">
+                <div class="card-header">
+                    <h2><i class="bi bi-upload"></i> Submit Your Work</h2>
+                </div>
+                <div class="card-body">
+                    {% if exercise.is_locked %}
+                    <!-- Exercise is locked -->
+                    <div class="locked-notice">
+                        <div class="locked-icon">
+                            {% if exercise.unlock_type == 'scheduled' %}
+                            <i class="bi bi-calendar-event"></i>
+                            {% elif exercise.unlock_type == 'prerequisite' %}
+                            <i class="bi bi-diagram-3"></i>
+                            {% else %}
+                            <i class="bi bi-lock-fill"></i>
+                            {% endif %}
+                        </div>
+                        <h3>This Exercise is Locked</h3>
+                        {% if exercise.lock_reason %}
+                        <p class="lock-reason-text">{{ exercise.lock_reason }}</p>
+                        {% else %}
+                        <p>Your instructor has not yet opened this exercise for submissions.</p>
+                        {% endif %}
+                        {% if exercise.unlock_type == 'scheduled' and exercise.unlock_date %}
+                        <div class="unlock-countdown">
+                            <i class="bi bi-clock me-1"></i>
+                            <span>Opens: {{ exercise.unlock_date[:16].replace('T', ' at ') }}</span>
+                        </div>
+                        {% elif exercise.unlock_type == 'prerequisite' and exercise.prerequisite_title %}
+                        <div class="unlock-prerequisite">
+                            <i class="bi bi-arrow-right-circle me-1"></i>
+                            <span>Complete "{{ exercise.prerequisite_title }}" first</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% elif exercise.submission and exercise.submission.status == 'graded' %}
+                    <!-- Already graded - show result -->
+                    <div class="graded-result">
+                        <div class="grade-display">
+                            <div class="grade-circle {% if exercise.submission.score >= exercise.max_score * 0.5 %}pass{% else %}fail{% endif %}">
+                                <span class="grade-score">{{ exercise.submission.score }}</span>
+                                <span class="grade-max">/ {{ exercise.max_score }}</span>
+                            </div>
+                            <div class="grade-info">
+                                <span class="grade-percentage">
+                                    {{ ((exercise.submission.score / exercise.max_score) * 100)|round(0)|int }}%
+                                </span>
+                                <span class="grade-label">Your Score</span>
+                            </div>
+                        </div>
+
+                        {% if exercise.submission.feedback %}
+                        <div class="feedback-section">
+                            <h4><i class="bi bi-chat-left-text"></i> Instructor Feedback</h4>
+                            <div class="feedback-content">
+                                {{ exercise.submission.feedback }}
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <div class="submission-info">
+                            <p><strong>Submitted:</strong> {{ exercise.submission.submitted_at[:10] if exercise.submission.submitted_at else 'N/A' }}</p>
+                            <p><strong>Graded:</strong> {{ exercise.submission.graded_at[:10] if exercise.submission.graded_at else 'N/A' }}</p>
+                            {% if exercise.submission.is_late %}
+                            <p class="text-warning"><i class="bi bi-exclamation-triangle"></i> Late submission (penalty applied)</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <!-- Submission form -->
+                    <form method="POST" action="{{ url_for('main.submit_exercise', enrollment_id=enrollment.id, exercise_id=exercise.id) }}" enctype="multipart/form-data" id="submissionForm">
+                        {% if exercise.submission %}
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle me-2"></i>
+                            You have already submitted this exercise. Uploading a new file will replace your previous submission.
+                        </div>
+                        {% endif %}
+
+                        <div class="upload-area" id="uploadArea">
+                            <div class="upload-icon">
+                                <i class="bi bi-cloud-arrow-up"></i>
+                            </div>
+                            <div class="upload-text">
+                                <strong>Drag and drop your file here</strong>
+                                <br>
+                                <small>or click to browse</small>
+                            </div>
+                            <input type="file" name="submission_file" id="submissionFile" required class="file-input">
+                        </div>
+                        <div id="filePreview" class="file-preview"></div>
+
+                        <div class="form-group">
+                            <label for="notes">Notes for Instructor (Optional)</label>
+                            <textarea name="notes" id="notes" class="form-control" rows="3"
+                                      placeholder="Add any notes or comments about your submission..."></textarea>
+                        </div>
+
+                        <button type="submit" class="btn-submit" id="submitBtn">
+                            <i class="bi bi-send"></i> Submit Exercise
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="exercise-sidebar">
+            <!-- Exercise Info -->
+            <div class="card info-card">
+                <div class="card-header">
+                    <h3><i class="bi bi-info-circle"></i> Exercise Details</h3>
+                </div>
+                <div class="card-body">
+                    <div class="info-row">
+                        <span class="info-label">Max Score</span>
+                        <span class="info-value">{{ exercise.max_score }} points</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">CA Weight</span>
+                        <span class="info-value">{{ exercise.weight_percentage }}%</span>
+                    </div>
+                    {% if exercise.due_date %}
+                    <div class="info-row">
+                        <span class="info-label">Due Date</span>
+                        <span class="info-value">{{ exercise.due_date[:10] }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="info-row">
+                        <span class="info-label">Late Submissions</span>
+                        <span class="info-value">
+                            {% if exercise.allow_late_submission %}
+                            Allowed (-{{ exercise.late_penalty_percentage }}% penalty)
+                            {% else %}
+                            Not allowed
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Download Exercise File -->
+            {% if exercise.exercise_file_url %}
+            <div class="card download-card">
+                <div class="card-header">
+                    <h3><i class="bi bi-file-earmark-arrow-down"></i> Exercise File</h3>
+                </div>
+                <div class="card-body">
+                    <p class="download-text">Download the exercise file to get started:</p>
+                    <a href="{{ exercise.exercise_file_url }}" target="_blank" class="btn-download">
+                        <i class="bi bi-download"></i>
+                        {{ exercise.exercise_file_name or 'Download File' }}
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Submission Status -->
+            {% if exercise.submission %}
+            <div class="card status-card">
+                <div class="card-header">
+                    <h3><i class="bi bi-file-earmark-check"></i> Your Submission</h3>
+                </div>
+                <div class="card-body">
+                    <div class="status-indicator {% if exercise.submission.status == 'graded' %}graded{% else %}pending{% endif %}">
+                        {% if exercise.submission.status == 'graded' %}
+                        <i class="bi bi-check-circle-fill"></i> Graded
+                        {% else %}
+                        <i class="bi bi-hourglass-split"></i> Pending Review
+                        {% endif %}
+                    </div>
+                    {% if exercise.submission.submission_file_url %}
+                    <a href="{{ exercise.submission.submission_file_url }}" target="_blank" class="view-submission">
+                        <i class="bi bi-file-earmark"></i> View Submitted File
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.exercise-detail-container {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.exercise-header {
+    margin-bottom: 1.5rem;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--primary);
+    font-size: 0.875rem;
+    text-decoration: none;
+    margin-bottom: 0.5rem;
+}
+
+.exercise-title-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.exercise-header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-required {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.badge-optional {
+    background: #e0f2fe;
+    color: #0284c7;
+}
+
+.badge-locked {
+    background: #fecaca;
+    color: #dc2626;
+}
+
+/* Grid Layout */
+.exercise-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 1.5rem;
+}
+
+/* Cards */
+.card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.card-header {
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.card-header h2, .card-header h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.card-header h2 i, .card-header h3 i {
+    color: var(--primary);
+}
+
+.card-body {
+    padding: 1.25rem;
+}
+
+/* Instructions */
+.instructions-card {
+    margin-bottom: 1.5rem;
+}
+
+.instructions-content {
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    color: var(--text-primary);
+}
+
+.instructions-content ul, .instructions-content ol {
+    margin: 1rem 0;
+    padding-left: 1.5rem;
+}
+
+.instructions-content li {
+    margin-bottom: 0.5rem;
+}
+
+/* Upload Area */
+.upload-area {
+    border: 2px dashed var(--border-color);
+    border-radius: 12px;
+    padding: 2.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 1rem;
+    position: relative;
+}
+
+.upload-area:hover, .upload-area.dragover {
+    border-color: var(--primary);
+    background: rgba(13, 148, 136, 0.05);
+}
+
+.upload-area.has-file {
+    border-color: var(--success);
+    background: rgba(16, 185, 129, 0.05);
+}
+
+.upload-icon {
+    font-size: 3rem;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+}
+
+.upload-area.has-file .upload-icon {
+    color: var(--success);
+}
+
+.file-input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.file-preview {
+    margin-bottom: 1rem;
+}
+
+.file-preview .preview-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: var(--success-bg);
+    border-radius: 8px;
+    color: var(--success);
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--text-primary);
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 0.9375rem;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+}
+
+.btn-submit {
+    width: 100%;
+    padding: 0.875rem;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: all 0.2s;
+}
+
+.btn-submit:hover {
+    background: var(--primary-dark);
+}
+
+.btn-submit:disabled {
+    background: var(--text-muted);
+    cursor: not-allowed;
+}
+
+/* Graded Result */
+.graded-result {
+    text-align: center;
+}
+
+.grade-display {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.grade-circle {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 4px solid;
+}
+
+.grade-circle.pass {
+    border-color: var(--success);
+    background: rgba(16, 185, 129, 0.1);
+}
+
+.grade-circle.fail {
+    border-color: var(--danger);
+    background: rgba(239, 68, 68, 0.1);
+}
+
+.grade-score {
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.grade-circle.pass .grade-score {
+    color: var(--success);
+}
+
+.grade-circle.fail .grade-score {
+    color: var(--danger);
+}
+
+.grade-max {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.grade-percentage {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.grade-label {
+    display: block;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.feedback-section {
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 1.25rem;
+    text-align: left;
+    margin-bottom: 1.5rem;
+}
+
+.feedback-section h4 {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    margin: 0 0 0.75rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.feedback-content {
+    color: var(--text-primary);
+    line-height: 1.6;
+}
+
+.submission-info {
+    text-align: left;
+    border-top: 1px solid var(--border-color);
+    padding-top: 1rem;
+}
+
+.submission-info p {
+    margin: 0.25rem 0;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+/* Sidebar Cards */
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.info-row:last-child {
+    border-bottom: none;
+}
+
+.info-label {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.info-value {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.download-card, .status-card, .info-card {
+    margin-bottom: 1rem;
+}
+
+.download-text {
+    margin: 0 0 0.75rem 0;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.btn-download {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.75rem;
+    background: var(--primary);
+    color: #fff;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.btn-download:hover {
+    background: var(--primary-dark);
+    color: #fff;
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border-radius: 8px;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+}
+
+.status-indicator.graded {
+    background: #d1fae5;
+    color: #059669;
+}
+
+.status-indicator.pending {
+    background: #fef3c7;
+    color: #d97706;
+}
+
+.view-submission {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--primary);
+    text-decoration: none;
+    font-size: 0.875rem;
+}
+
+.alert {
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+}
+
+.alert-info {
+    background: #e0f2fe;
+    color: #0284c7;
+}
+
+/* Locked Notice */
+.locked-notice {
+    text-align: center;
+    padding: 2rem;
+}
+
+.locked-icon {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 1rem;
+    background: #fecaca;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: #dc2626;
+}
+
+.locked-notice h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 0.75rem 0;
+}
+
+.locked-notice p {
+    color: var(--text-secondary);
+    margin: 0;
+    line-height: 1.6;
+}
+
+.lock-reason-text {
+    font-size: 1rem;
+    margin-bottom: 1rem !important;
+}
+
+.unlock-countdown, .unlock-prerequisite {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 1rem;
+    padding: 0.75rem 1.25rem;
+    background: #f8fafc;
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.unlock-countdown i, .unlock-prerequisite i {
+    color: var(--primary);
+}
+
+@media (max-width: 992px) {
+    .exercise-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .exercise-sidebar {
+        order: -1;
+    }
+}
+</style>
+
+<script>
+// File upload handling
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('submissionFile');
+    const filePreview = document.getElementById('filePreview');
+
+    if (!uploadArea || !fileInput) return;
+
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length) {
+            fileInput.files = files;
+            showFilePreview(files[0]);
+        }
+    });
+
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files.length) {
+            showFilePreview(fileInput.files[0]);
+        }
+    });
+
+    function showFilePreview(file) {
+        uploadArea.classList.add('has-file');
+        const icon = uploadArea.querySelector('.upload-icon');
+        const text = uploadArea.querySelector('.upload-text');
+
+        if (icon) icon.innerHTML = '<i class="bi bi-check-circle-fill"></i>';
+        if (text) text.innerHTML = `<strong>${file.name}</strong><br><small>${formatFileSize(file.size)}</small>`;
+
+        filePreview.innerHTML = `
+            <div class="preview-item">
+                <i class="bi bi-file-earmark-check"></i>
+                <span>${file.name}</span>
+            </div>
+        `;
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+});
+</script>
+{% endblock %}

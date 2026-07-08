@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Results - {{ quiz.title }}</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --primary: #0d9488;
+            --primary-dark: #0f766e;
+            --success: #059669;
+            --success-light: #d1fae5;
+            --danger: #dc2626;
+            --danger-light: #fee2e2;
+            --warning: #d97706;
+            --warning-light: #fef3c7;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --bg-light: #f8fafc;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--text-dark);
+            background: #fff;
+            padding: 0;
+            font-size: 14px;
+        }
+
+        .document {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px;
+            position: relative;
+        }
+
+        /* Watermark for passed */
+        .watermark {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            font-size: 120px;
+            font-weight: 700;
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 0;
+            white-space: nowrap;
+        }
+
+        .watermark.passed { color: var(--success); }
+        .watermark.failed { color: var(--danger); }
+
+        /* Header */
+        .document-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding-bottom: 25px;
+            border-bottom: 3px solid var(--primary);
+            margin-bottom: 30px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .brand-icon svg {
+            width: 28px;
+            height: 28px;
+            fill: white;
+        }
+
+        .brand-text h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--primary);
+            letter-spacing: -0.5px;
+        }
+
+        .brand-text p {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .document-meta {
+            text-align: right;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .document-meta strong {
+            display: block;
+            font-size: 12px;
+            color: var(--text-dark);
+            margin-bottom: 2px;
+        }
+
+        .ref-number {
+            font-family: 'Courier New', monospace;
+            background: var(--bg-light);
+            padding: 4px 8px;
+            border-radius: 4px;
+            margin-top: 8px;
+            display: inline-block;
+        }
+
+        /* Title Section */
+        .quiz-title-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .quiz-title-section h2 {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 5px;
+        }
+
+        .quiz-title-section .subtitle {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        /* Info Cards Grid */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .info-card {
+            background: var(--bg-light);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px;
+        }
+
+        .info-card h3 {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .info-card h3 svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px dashed var(--border);
+            font-size: 13px;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-row .label {
+            color: var(--text-muted);
+        }
+
+        .info-row .value {
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        /* Score Section */
+        .score-section {
+            margin-bottom: 30px;
+        }
+
+        .score-card {
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .score-card.passed {
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            border: 2px solid #6ee7b7;
+        }
+
+        .score-card.failed {
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            border: 2px solid #fca5a5;
+        }
+
+        .score-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .score-card.passed .score-badge {
+            background: var(--success);
+            color: white;
+        }
+
+        .score-card.failed .score-badge {
+            background: var(--danger);
+            color: white;
+        }
+
+        .score-main {
+            margin-bottom: 20px;
+        }
+
+        .score-value {
+            font-size: 72px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .score-card.passed .score-value { color: var(--success); }
+        .score-card.failed .score-value { color: var(--danger); }
+
+        .score-label {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        /* Stats Row */
+        .stats-row {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(0,0,0,0.1);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-item.correct .stat-value { color: var(--success); }
+        .stat-item.incorrect .stat-value { color: var(--danger); }
+
+        /* Progress Bar */
+        .progress-section {
+            margin-bottom: 30px;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-fill.passed { background: linear-gradient(90deg, #10b981, #059669); }
+        .progress-fill.failed { background: linear-gradient(90deg, #f87171, #dc2626); }
+
+        /* Legend */
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            padding: 15px;
+            background: var(--bg-light);
+            border-radius: 8px;
+            margin-bottom: 25px;
+            font-size: 12px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: white;
+        }
+
+        .legend-color.your-correct { background: #22c55e; }
+        .legend-color.your-wrong { background: #ef4444; }
+        .legend-color.correct-answer { background: #22c55e; border: 2px dashed #22c55e; background: #dcfce7; color: #22c55e; }
+
+        /* Questions Section */
+        .questions-section {
+            margin-bottom: 30px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .section-header h2 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        .section-header .count {
+            background: var(--primary);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* Question Card */
+        .question-card {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            page-break-inside: avoid;
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            background: var(--bg-light);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .question-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .question-number {
+            background: var(--primary);
+            color: #fff;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .question-type {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .question-result {
+            padding: 5px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .question-result.correct {
+            background: var(--success-light);
+            color: var(--success);
+        }
+
+        .question-result.incorrect {
+            background: var(--danger-light);
+            color: var(--danger);
+        }
+
+        .question-result svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .question-body {
+            padding: 20px;
+        }
+
+        .question-text {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-dark);
+            margin-bottom: 18px;
+            line-height: 1.5;
+        }
+
+        /* Options */
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            border: 1px solid var(--border);
+            background: white;
+            transition: all 0.2s;
+        }
+
+        .option-item.user-selected.correct-answer {
+            background: #dcfce7;
+            border-color: #22c55e;
+        }
+
+        .option-item.user-selected.wrong {
+            background: #fef2f2;
+            border-color: #fca5a5;
+        }
+
+        .option-item.correct-answer:not(.user-selected) {
+            background: #f0fdf4;
+            border-color: #86efac;
+            border-style: dashed;
+        }
+
+        .option-marker {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 12px;
+            font-weight: 700;
+            background: white;
+        }
+
+        .option-item.user-selected .option-marker {
+            border-color: #3b82f6;
+            background: #3b82f6;
+            color: #fff;
+        }
+
+        .option-item.user-selected.correct-answer .option-marker {
+            border-color: #22c55e;
+            background: #22c55e;
+        }
+
+        .option-item.user-selected.wrong .option-marker {
+            border-color: #ef4444;
+            background: #ef4444;
+        }
+
+        .option-item.correct-answer:not(.user-selected) .option-marker {
+            border-color: #22c55e;
+            background: #dcfce7;
+            color: #22c55e;
+        }
+
+        .option-text {
+            flex: 1;
+            color: var(--text-dark);
+        }
+
+        .option-badges {
+            display: flex;
+            gap: 6px;
+        }
+
+        .option-badge {
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .option-badge.your-answer {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .option-badge.correct {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        /* Explanation */
+        .explanation {
+            margin-top: 16px;
+            padding: 14px 16px;
+            background: linear-gradient(135deg, #fefce8 0%, #fef9c3 100%);
+            border-left: 4px solid #facc15;
+            border-radius: 0 8px 8px 0;
+            font-size: 13px;
+            color: #713f12;
+        }
+
+        .explanation-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #854d0e;
+        }
+
+        .explanation-header svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Footer */
+        .document-footer {
+            margin-top: 40px;
+            padding-top: 25px;
+            border-top: 2px solid var(--border);
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .footer-left {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .footer-left p {
+            margin-bottom: 3px;
+        }
+
+        .footer-right {
+            text-align: right;
+        }
+
+        .verification-note {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .qr-placeholder {
+            width: 60px;
+            height: 60px;
+            background: var(--bg-light);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: auto;
+        }
+
+        .qr-placeholder svg {
+            width: 30px;
+            height: 30px;
+            fill: var(--text-muted);
+        }
+
+        /* Print Button */
+        .print-actions {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .print-btn {
+            background: var(--primary);
+            color: #fff;
+            padding: 14px 28px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(13, 148, 136, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s;
+        }
+
+        .print-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(13, 148, 136, 0.5);
+        }
+
+        .print-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .back-btn {
+            background: white;
+            color: var(--text-dark);
+            padding: 14px 20px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .back-btn:hover {
+            background: var(--bg-light);
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                padding: 0;
+                font-size: 12px;
+            }
+
+            .document {
+                padding: 20px;
+                max-width: 100%;
+            }
+
+            .print-actions {
+                display: none !important;
+            }
+
+            .watermark {
+                position: fixed;
+                font-size: 100px;
+            }
+
+            .question-card {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .score-card {
+                break-inside: avoid;
+            }
+
+            @page {
+                margin: 15mm;
+                size: A4;
+            }
+
+            @page :first {
+                margin-top: 10mm;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Watermark -->
+    <div class="watermark {% if attempt.passed %}passed{% else %}failed{% endif %}">
+        {% if attempt.passed %}PASSED{% else %}REVIEW{% endif %}
+    </div>
+
+    <div class="document">
+        <!-- Header -->
+        <div class="document-header">
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 14l9-5-9-5-9 5 9 5z" fill="currentColor"/>
+                        <path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" fill="currentColor"/>
+                        <path stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>CodeSync Academy</h1>
+                    <p>Learning Management System</p>
+                </div>
+            </div>
+            <div class="document-meta">
+                <strong>Quiz Results Report</strong>
+                <div>Generated: <script>document.write(new Date().toLocaleDateString('en-US', {year: 'numeric', month: 'long', day: 'numeric'}))</script></div>
+                <div class="ref-number">REF: {{ attempt.id[:8]|upper if attempt.id else 'N/A' }}</div>
+            </div>
+        </div>
+
+        <!-- Quiz Title -->
+        <div class="quiz-title-section">
+            <h2>{{ quiz.title }}</h2>
+            <p class="subtitle">{{ quiz.description or 'Assessment Results' }}</p>
+        </div>
+
+        <!-- Info Grid -->
+        <div class="info-grid">
+            <div class="info-card">
+                <h3>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                    Student Information
+                </h3>
+                <div class="info-row">
+                    <span class="label">Name</span>
+                    <span class="value">{{ user.first_name }} {{ user.last_name }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Email</span>
+                    <span class="value">{{ user.email }}</span>
+                </div>
+                {% if user.phone %}
+                <div class="info-row">
+                    <span class="label">Phone</span>
+                    <span class="value">{{ user.phone }}</span>
+                </div>
+                {% endif %}
+            </div>
+            <div class="info-card">
+                <h3>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                        <line x1="16" y1="2" x2="16" y2="6"/>
+                        <line x1="8" y1="2" x2="8" y2="6"/>
+                        <line x1="3" y1="10" x2="21" y2="10"/>
+                    </svg>
+                    Attempt Details
+                </h3>
+                <div class="info-row">
+                    <span class="label">Date Completed</span>
+                    <span class="value">{{ attempt.completed_at[:10] if attempt.completed_at else 'N/A' }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Time Taken</span>
+                    <span class="value">{% if attempt.time_taken_seconds %}{{ (attempt.time_taken_seconds / 60)|round(1) }} minutes{% else %}N/A{% endif %}</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Passing Score</span>
+                    <span class="value">{{ quiz.passing_score }}%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Score Section -->
+        {% set score_percentage = (attempt.percentage|float)|round|int if attempt.percentage else (attempt.score|default(0)) %}
+        {% set total_questions = quiz.questions|length %}
+        {% set ns_stats = namespace(correct_count=0) %}
+        {% for question in quiz.questions %}
+            {% set user_answer = attempt.answers.get(question.id|string) if attempt.answers else None %}
+            {% if question.question_type == 'multiple_choice' %}
+                {% for opt in question.options %}
+                    {% set opt_id = opt.get('id', loop.index0|string) if opt is mapping else (opt.id if opt.id is defined else loop.index0|string) %}
+                    {% set opt_correct = opt.get('is_correct', false) if opt is mapping else opt.is_correct %}
+                    {% if opt_correct and (user_answer == opt_id or user_answer == (loop.index0|string)) %}
+                        {% set ns_stats.correct_count = ns_stats.correct_count + 1 %}
+                    {% endif %}
+                {% endfor %}
+            {% elif question.question_type == 'true_false' %}
+                {% if user_answer and (user_answer|string|lower) == (question.correct_answer|string|lower) %}
+                    {% set ns_stats.correct_count = ns_stats.correct_count + 1 %}
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+
+        <div class="score-section">
+            <div class="score-card {% if attempt.passed %}passed{% else %}failed{% endif %}">
+                <div class="score-badge">{% if attempt.passed %}PASSED{% else %}NOT PASSED{% endif %}</div>
+                <div class="score-main">
+                    <div class="score-value">{{ score_percentage }}%</div>
+                    <div class="score-label">Final Score</div>
+                </div>
+                <div class="stats-row">
+                    <div class="stat-item correct">
+                        <div class="stat-value">{{ ns_stats.correct_count }}</div>
+                        <div class="stat-label">Correct</div>
+                    </div>
+                    <div class="stat-item incorrect">
+                        <div class="stat-value">{{ total_questions - ns_stats.correct_count }}</div>
+                        <div class="stat-label">Incorrect</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">{{ total_questions }}</div>
+                        <div class="stat-label">Total Questions</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress-section">
+            <div class="progress-header">
+                <span>Performance</span>
+                <span>{{ score_percentage }}% (Required: {{ quiz.passing_score }}%)</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill {% if attempt.passed %}passed{% else %}failed{% endif %}" style="width: {{ score_percentage }}%"></div>
+            </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color your-correct">&#10003;</div>
+                <span>Your Correct Answer</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color your-wrong">&#10007;</div>
+                <span>Your Wrong Answer</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color correct-answer">&#10003;</div>
+                <span>Correct Answer</span>
+            </div>
+        </div>
+
+        <!-- Questions Section -->
+        <div class="questions-section">
+            <div class="section-header">
+                <h2>Questions & Answers</h2>
+                <span class="count">{{ total_questions }} Questions</span>
+            </div>
+
+            {% for question in quiz.questions %}
+            <div class="question-card">
+                <div class="question-header">
+                    <div class="question-meta">
+                        <span class="question-number">{{ loop.index }}</span>
+                        <span class="question-type">{{ question.question_type|replace('_', ' ')|title }}</span>
+                    </div>
+                    {% set user_answer = attempt.answers.get(question.id|string) if attempt.answers else None %}
+                    {% set ns = namespace(is_correct=false) %}
+                    {% if question.question_type == 'multiple_choice' %}
+                        {% for opt in question.options %}
+                            {% set opt_id = opt.get('id', loop.index0|string) if opt is mapping else (opt.id if opt.id is defined else loop.index0|string) %}
+                            {% set opt_correct = opt.get('is_correct', false) if opt is mapping else opt.is_correct %}
+                            {% if opt_correct and (user_answer == opt_id or user_answer == (loop.index0|string)) %}
+                                {% set ns.is_correct = true %}
+                            {% endif %}
+                        {% endfor %}
+                    {% elif question.question_type == 'true_false' %}
+                        {% if user_answer and (user_answer|string|lower) == (question.correct_answer|string|lower) %}
+                            {% set ns.is_correct = true %}
+                        {% endif %}
+                    {% endif %}
+                    <span class="question-result {% if ns.is_correct %}correct{% else %}incorrect{% endif %}">
+                        {% if ns.is_correct %}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        Correct
+                        {% else %}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                            <line x1="18" y1="6" x2="6" y2="18"/>
+                            <line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                        Incorrect
+                        {% endif %}
+                    </span>
+                </div>
+
+                <div class="question-body">
+                    <div class="question-text">{{ question.question_text }}</div>
+
+                    <div class="options-list">
+                        {% if question.question_type == 'multiple_choice' %}
+                            {% for option in question.options %}
+                            {% set opt_id = option.get('id', loop.index0|string) if option is mapping else (option.id if option.id is defined else loop.index0|string) %}
+                            {% set is_selected = (user_answer == opt_id or user_answer == (loop.index0|string)) %}
+                            {% set is_correct_option = option.get('is_correct', false) if option is mapping else option.is_correct %}
+                            {% set opt_text = option.get('text', '') if option is mapping else option.text %}
+                            <div class="option-item {% if is_selected %}user-selected{% endif %} {% if is_correct_option %}correct-answer{% endif %} {% if is_selected and not is_correct_option %}wrong{% endif %}">
+                                <span class="option-marker">
+                                    {% if is_selected and is_correct_option %}&#10003;{% elif is_selected %}&#10007;{% elif is_correct_option %}&#10003;{% else %}{{ loop.index }}{% endif %}
+                                </span>
+                                <span class="option-text">{{ opt_text }}</span>
+                                <div class="option-badges">
+                                    {% if is_selected %}
+                                    <span class="option-badge your-answer">Your Answer</span>
+                                    {% endif %}
+                                    {% if is_correct_option %}
+                                    <span class="option-badge correct">Correct</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% elif question.question_type == 'true_false' %}
+                            {% for tf_option in ['true', 'false'] %}
+                            {% set is_selected = (user_answer and (user_answer|string|lower) == tf_option) %}
+                            {% set is_correct_option = ((question.correct_answer|string|lower) == tf_option) %}
+                            <div class="option-item {% if is_selected %}user-selected{% endif %} {% if is_correct_option %}correct-answer{% endif %} {% if is_selected and not is_correct_option %}wrong{% endif %}">
+                                <span class="option-marker">
+                                    {% if is_selected and is_correct_option %}&#10003;{% elif is_selected %}&#10007;{% elif is_correct_option %}&#10003;{% else %}{{ 'T' if tf_option == 'true' else 'F' }}{% endif %}
+                                </span>
+                                <span class="option-text">{{ tf_option|capitalize }}</span>
+                                <div class="option-badges">
+                                    {% if is_selected %}
+                                    <span class="option-badge your-answer">Your Answer</span>
+                                    {% endif %}
+                                    {% if is_correct_option %}
+                                    <span class="option-badge correct">Correct</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+
+                    {% if question.explanation %}
+                    <div class="explanation">
+                        <div class="explanation-header">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                                <line x1="12" y1="17" x2="12.01" y2="17"/>
+                            </svg>
+                            Explanation
+                        </div>
+                        {{ question.explanation }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Footer -->
+        <div class="document-footer">
+            <div class="footer-content">
+                <div class="footer-left">
+                    <p><strong>CodeSync Academy</strong> - Learning Management System</p>
+                    <p>This document is an official record of quiz performance.</p>
+                    <p>Generated on: <script>document.write(new Date().toLocaleString())</script></p>
+                </div>
+                <div class="footer-right">
+                    <div class="verification-note">Document Reference</div>
+                    <div class="qr-placeholder">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h-2zM19 15h2v2h-2zM15 19h2v2h-2zM19 19h2v2h-2zM17 17h2v2h-2z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Print Actions -->
+    <div class="print-actions">
+        <a href="javascript:history.back()" class="back-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="19" y1="12" x2="5" y2="12"/>
+                <polyline points="12 19 5 12 12 5"/>
+            </svg>
+            Back
+        </a>
+        <button class="print-btn" onclick="window.print()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 6 2 18 2 18 9"/>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            Print / Save as PDF
+        </button>
+    </div>
+</body>
+</html>

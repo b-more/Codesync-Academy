@@ -1,0 +1,994 @@
+{% extends "base.html" %}
+{% block title %}{{ lesson.title if lesson else 'Lesson' }} - Student Portal{% endblock %}
+{% block page_title %}{{ lesson.title if lesson else 'Lesson' }}{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Hide content until CSS loads to prevent FOUC */
+.lesson-container {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+/* Lesson Header */
+.lesson-header { margin-bottom: 1rem; }
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: #0d9488;
+    text-decoration: none;
+    font-size: 0.75rem;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+}
+.back-link:hover { text-decoration: underline; }
+.lesson-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+}
+.lesson-type-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.2rem 0.5rem;
+    background: #0d9488;
+    color: #fff;
+    border-radius: 4px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+.lesson-header h1 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #0f172a;
+    margin: 0;
+    flex: 1;
+}
+.lesson-duration {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-size: 0.7rem;
+    color: #64748b;
+}
+
+/* Bookmark Button */
+.btn-bookmark {
+    width: 36px;
+    height: 36px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+}
+.btn-bookmark i { font-size: 1.1rem; color: #64748b; }
+.btn-bookmark:hover {
+    border-color: #fbbf24;
+    background: #fef3c7;
+}
+.btn-bookmark:hover i { color: #f59e0b; }
+.btn-bookmark.bookmarked {
+    border-color: #f59e0b;
+    background: #fef3c7;
+}
+.btn-bookmark.bookmarked i { color: #f59e0b; }
+
+/* Content Wrapper */
+.lesson-content-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+.lesson-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+/* Video/Content Player */
+.lesson-player {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: visible;
+}
+.video-container {
+    position: relative;
+    padding-top: 56.25%;
+    background: #0f172a;
+}
+.video-container iframe {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+}
+.video-container video.uploaded-video {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    object-fit: contain;
+    background: #000;
+}
+.video-placeholder, .content-placeholder {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+}
+.video-placeholder i, .content-placeholder i {
+    font-size: 2rem;
+    color: #475569;
+    margin-bottom: 0.5rem;
+}
+.reading-content {
+    padding: 1.5rem 2rem;
+    min-height: 200px;
+    font-size: 0.95rem;
+    line-height: 1.8;
+    color: #1e293b;
+    overflow: visible;
+}
+.reading-content h2 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 1.5rem 0 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e2e8f0;
+}
+.reading-content h2:first-child {
+    margin-top: 0;
+}
+.reading-content p {
+    margin-bottom: 0.75rem;
+}
+.reading-content ul, .reading-content ol {
+    margin-bottom: 1rem;
+    padding-left: 1.5rem;
+}
+.reading-content li {
+    margin-bottom: 0.35rem;
+}
+.reading-content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1rem 0;
+    font-size: 0.9rem;
+}
+.reading-content table th,
+.reading-content table td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+}
+.reading-content table th {
+    background: #f0fdfa;
+    color: #0f766e;
+    font-weight: 600;
+    border-bottom: 2px solid #0d9488;
+}
+.reading-content strong {
+    color: #0f172a;
+}
+.reading-content code {
+    background: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    font-family: 'JetBrains Mono', monospace;
+}
+.reading-content .content-placeholder {
+    position: relative;
+    min-height: 180px;
+    background: #f8fafc;
+    border-radius: 6px;
+}
+
+/* PDF Content */
+.pdf-content { min-height: 400px; }
+.pdf-viewer { width: 100%; height: 500px; border: none; }
+.pdf-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 300px;
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    text-align: center;
+    padding: 2rem;
+}
+.pdf-placeholder i { font-size: 3rem; color: #d97706; margin-bottom: 1rem; }
+.pdf-placeholder h3 { font-size: 1.1rem; font-weight: 600; color: #92400e; margin: 0 0 0.5rem 0; }
+.pdf-placeholder p { color: #a16207; margin: 0; font-size: 0.85rem; }
+
+/* Info Card */
+.lesson-info-card, .notes-card, .materials-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.75rem;
+}
+.lesson-info-card h3, .notes-card h3, .materials-card h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #0f172a;
+    margin: 0 0 0.625rem 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+.lesson-info-card h3 i, .notes-card h3 i, .materials-card h3 i {
+    color: #0d9488;
+    font-size: 0.8rem;
+}
+.info-items { display: flex; flex-direction: column; gap: 0.5rem; }
+.info-row { display: flex; justify-content: space-between; align-items: center; }
+.info-label { font-size: 0.7rem; color: #64748b; }
+.info-value { font-size: 0.7rem; font-weight: 600; color: #334155; }
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.15rem 0.375rem;
+    border-radius: 3px;
+    font-size: 0.6rem;
+}
+.status-badge.completed { background: #d1fae5; color: #059669; }
+.status-badge.in-progress { background: #fef3c7; color: #d97706; }
+
+/* Notes Card */
+.notes-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #f1f5f9;
+    margin-bottom: 0.625rem;
+}
+.notes-header h3 { margin: 0; padding: 0; border: none; }
+.btn-add-note {
+    width: 24px;
+    height: 24px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.btn-add-note:hover { background: #0d9488; border-color: #0d9488; }
+.btn-add-note:hover i { color: #fff; }
+.btn-add-note i { font-size: 0.8rem; color: #64748b; }
+
+/* Add Note Form */
+.add-note-form {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem;
+    background: #f8fafc;
+    border-radius: 6px;
+}
+.add-note-form textarea {
+    width: 100%;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    padding: 0.5rem;
+    font-size: 0.75rem;
+    resize: vertical;
+    font-family: inherit;
+}
+.add-note-form textarea:focus {
+    outline: none;
+    border-color: #0d9488;
+}
+.note-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+.btn-cancel-note, .btn-save-note {
+    padding: 0.3rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.65rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+}
+.btn-cancel-note { background: #e2e8f0; color: #64748b; }
+.btn-save-note { background: #0d9488; color: #fff; }
+.btn-save-note:hover { background: #0f766e; }
+
+/* Notes List */
+.notes-list {
+    max-height: 250px;
+    overflow-y: auto;
+}
+.note-item {
+    padding: 0.5rem;
+    background: #f8fafc;
+    border-radius: 6px;
+    margin-bottom: 0.5rem;
+}
+.note-item:last-child { margin-bottom: 0; }
+.note-content {
+    font-size: 0.7rem;
+    color: #334155;
+    line-height: 1.4;
+    white-space: pre-wrap;
+}
+.note-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.375rem;
+    padding-top: 0.375rem;
+    border-top: 1px solid #e2e8f0;
+}
+.note-date { font-size: 0.6rem; color: #94a3b8; }
+.btn-delete-note {
+    background: none;
+    border: none;
+    color: #94a3b8;
+    cursor: pointer;
+    padding: 0.15rem;
+}
+.btn-delete-note:hover { color: #ef4444; }
+.no-notes {
+    text-align: center;
+    padding: 1rem;
+    color: #94a3b8;
+}
+.no-notes i { font-size: 1.5rem; margin-bottom: 0.25rem; }
+.no-notes p { margin: 0; font-size: 0.7rem; }
+
+/* Materials Card */
+.materials-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.material-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+.material-item:hover { background: #f0fdfa; border-color: #99f6e4; }
+.material-icon {
+    width: 32px; height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e2e8f0;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+.material-icon i { font-size: 1rem; color: #64748b; }
+.material-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.material-title {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #334155;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.material-size { font-size: 0.55rem; color: #94a3b8; }
+.material-download-icon { color: #94a3b8; font-size: 0.8rem; }
+
+/* Quiz Section */
+.quiz-section { margin-top: 1rem; }
+.quiz-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    border: 1px solid #93c5fd;
+    border-radius: 8px;
+    padding: 1rem;
+}
+.quiz-card.quiz-passed {
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+    border-color: #86efac;
+}
+.quiz-card.quiz-needs-retake {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    border-color: #fcd34d;
+}
+.quiz-icon {
+    width: 50px; height: 50px;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.quiz-card.quiz-passed .quiz-icon { background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); }
+.quiz-card.quiz-needs-retake .quiz-icon { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+.quiz-icon i { font-size: 1.5rem; color: #fff; }
+.quiz-info { flex: 1; }
+.quiz-info h3 { font-size: 0.9rem; font-weight: 600; color: #1e40af; margin: 0 0 0.25rem 0; }
+.quiz-card.quiz-passed .quiz-info h3 { color: #166534; }
+.quiz-card.quiz-needs-retake .quiz-info h3 { color: #92400e; }
+.quiz-info p { font-size: 0.75rem; color: #3b82f6; margin: 0 0 0.5rem 0; }
+.quiz-card.quiz-passed .quiz-info p { color: #22c55e; }
+.quiz-card.quiz-needs-retake .quiz-info p { color: #d97706; }
+.quiz-status { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
+.status-passed { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.7rem; font-weight: 600; color: #16a34a; }
+.status-failed { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.7rem; font-weight: 600; color: #dc2626; }
+.status-retake { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.7rem; font-weight: 600; color: #d97706; }
+.score-badge { display: inline-flex; padding: 0.15rem 0.4rem; background: #d1fae5; color: #059669; border-radius: 4px; font-size: 0.65rem; font-weight: 600; }
+.score-badge.failed { background: #fee2e2; color: #dc2626; }
+.quiz-meta { display: flex; gap: 1rem; flex-wrap: wrap; }
+.quiz-meta span { display: flex; align-items: center; gap: 0.25rem; font-size: 0.65rem; color: #1d4ed8; }
+.quiz-card.quiz-passed .quiz-meta span { color: #166534; }
+.quiz-card.quiz-needs-retake .quiz-meta span { color: #92400e; }
+.btn-quiz {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.5rem 1rem;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+    flex-shrink: 0;
+}
+.btn-quiz:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(59, 130, 246, 0.3); color: #fff; }
+.quiz-completed-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.5rem 1rem;
+    background: #d1fae5;
+    color: #059669;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.quiz-locked-notice, .quiz-exhausted-notice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.5rem 1rem;
+    background: #f1f5f9;
+    color: #64748b;
+    border-radius: 6px;
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-align: center;
+}
+
+/* Navigation & Actions */
+.lesson-actions {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.75rem;
+}
+.nav-buttons {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+.btn-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    text-decoration: none;
+    transition: all 0.2s;
+    flex: 1;
+    max-width: 48%;
+}
+.btn-nav:hover:not(.disabled):not(.locked) { background: #f0fdfa; border-color: #14b8a6; }
+.btn-nav.disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-nav.locked { background: #fef3c7; border-color: #fcd34d; cursor: not-allowed; }
+.btn-nav i { font-size: 0.9rem; color: #64748b; }
+.btn-nav.locked i { color: #d97706; }
+.btn-nav:hover:not(.disabled):not(.locked) i { color: #0d9488; }
+.btn-nav-text { display: flex; flex-direction: column; min-width: 0; }
+.btn-nav-text small { font-size: 0.55rem; color: #94a3b8; text-transform: uppercase; }
+.btn-nav.locked .btn-nav-text small { color: #d97706; }
+.btn-nav-text strong { font-size: 0.7rem; font-weight: 500; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn-prev { justify-content: flex-start; }
+.btn-next { justify-content: flex-end; text-align: right; }
+.btn-next .btn-nav-text { align-items: flex-end; }
+.action-buttons { display: flex; justify-content: center; }
+.complete-form { width: 100%; max-width: 240px; }
+.btn-complete {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    width: 100%;
+    padding: 0.5rem 1rem;
+    background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.btn-complete:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(13, 148, 136, 0.25); }
+.completed-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.5rem 1rem;
+    background: #d1fae5;
+    color: #059669;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .lesson-content-wrapper { grid-template-columns: 1fr; }
+    .lesson-sidebar { order: 2; }
+    .lesson-title-row { flex-wrap: wrap; }
+    .lesson-header h1 { order: 3; width: 100%; margin-top: 0.5rem; }
+    .nav-buttons { flex-direction: column; gap: 0.5rem; }
+    .btn-nav { max-width: 100%; }
+    .btn-prev, .btn-next { justify-content: flex-start; text-align: left; }
+    .btn-next .btn-nav-text { align-items: flex-start; }
+    .quiz-card { flex-direction: column; text-align: center; }
+    .quiz-meta { justify-content: center; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="lesson-container">
+    <!-- Lesson Header -->
+    <div class="lesson-header">
+        <a href="{{ url_for('main.course_view', enrollment_id=enrollment_id) }}" class="back-link">
+            <i class="bi bi-arrow-left"></i> Back to Course
+        </a>
+        <div class="lesson-title-row">
+            <div class="lesson-type-badge">
+                {% if lesson and lesson.content_type == 'video' %}
+                <i class="bi bi-play-circle-fill"></i> Video
+                {% elif lesson and lesson.content_type == 'pdf' %}
+                <i class="bi bi-file-pdf-fill"></i> PDF
+                {% else %}
+                <i class="bi bi-file-text-fill"></i> Reading
+                {% endif %}
+            </div>
+            <h1>{{ lesson.title if lesson else 'Lesson Content' }}</h1>
+
+            <!-- Bookmark Button -->
+            <button class="btn-bookmark {% if is_bookmarked %}bookmarked{% endif %}"
+                    onclick="toggleBookmark('{{ lesson.id }}')"
+                    id="bookmarkBtn"
+                    title="{% if is_bookmarked %}Remove Bookmark{% else %}Add Bookmark{% endif %}">
+                <i class="bi bi-{% if is_bookmarked %}bookmark-fill{% else %}bookmark{% endif %}"></i>
+            </button>
+        </div>
+        {% if lesson and lesson.duration_minutes %}
+        <span class="lesson-duration"><i class="bi bi-clock"></i> {{ lesson.duration_minutes }} min</span>
+        {% endif %}
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="lesson-content-wrapper">
+        <!-- Video/Content Player -->
+        <div class="lesson-player">
+            {% if lesson and lesson.content_type == 'video' %}
+            <div class="video-container">
+                {% if lesson.video_url %}
+                    {% if 'youtube.com' in lesson.video_url or 'youtu.be' in lesson.video_url or 'vimeo.com' in lesson.video_url %}
+                    <!-- External video embed (YouTube/Vimeo) -->
+                    <iframe src="{{ lesson.video_url }}" frameborder="0" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+                    {% else %}
+                    <!-- Uploaded video file -->
+                    <video controls class="uploaded-video" preload="metadata">
+                        <source src="{{ lesson.video_url }}" type="video/mp4">
+                        <source src="{{ lesson.video_url }}" type="video/webm">
+                        Your browser does not support the video tag.
+                    </video>
+                    {% endif %}
+                {% else %}
+                <div class="video-placeholder">
+                    <i class="bi bi-play-circle"></i>
+                    <p>Video content will appear here</p>
+                </div>
+                {% endif %}
+            </div>
+            {% elif lesson and lesson.content_type == 'pdf' %}
+            <div class="pdf-content">
+                {% if lesson.content_url %}
+                <iframe src="{{ lesson.content_url }}" class="pdf-viewer"></iframe>
+                {% else %}
+                <div class="pdf-placeholder">
+                    <i class="bi bi-file-pdf"></i>
+                    <h3>PDF Document</h3>
+                    <p>{{ lesson.title }}</p>
+                    <p class="pdf-note">PDF viewer would display here.</p>
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="reading-content">
+                {% if lesson and lesson.content %}
+                {{ lesson.content|safe }}
+                {% else %}
+                <div class="content-placeholder">
+                    <i class="bi bi-file-text"></i>
+                    <p>Lesson content will appear here</p>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Lesson Sidebar -->
+        <div class="lesson-sidebar">
+            <!-- Lesson Info Card -->
+            <div class="lesson-info-card">
+                <h3><i class="bi bi-info-circle"></i> Lesson Info</h3>
+                <div class="info-items">
+                    <div class="info-row">
+                        <span class="info-label">Type</span>
+                        <span class="info-value">{{ lesson.content_type|capitalize if lesson else 'N/A' }}</span>
+                    </div>
+                    {% if lesson and lesson.duration_minutes %}
+                    <div class="info-row">
+                        <span class="info-label">Duration</span>
+                        <span class="info-value">{{ lesson.duration_minutes }} min</span>
+                    </div>
+                    {% endif %}
+                    <div class="info-row">
+                        <span class="info-label">Status</span>
+                        <span class="info-value status-badge {% if lesson and lesson.is_completed %}completed{% else %}in-progress{% endif %}">
+                            {% if lesson and lesson.is_completed %}
+                            <i class="bi bi-check-circle"></i> Completed
+                            {% else %}
+                            <i class="bi bi-clock"></i> In Progress
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notes Card -->
+            <div class="notes-card">
+                <div class="notes-header">
+                    <h3><i class="bi bi-journal-text"></i> My Notes</h3>
+                    <button class="btn-add-note" onclick="showAddNoteForm()">
+                        <i class="bi bi-plus"></i>
+                    </button>
+                </div>
+
+                <!-- Add Note Form (hidden by default) -->
+                <div class="add-note-form" id="addNoteForm" style="display: none;">
+                    <textarea id="noteContent" placeholder="Write your note here..." rows="3"></textarea>
+                    <div class="note-form-actions">
+                        <button class="btn-cancel-note" onclick="hideAddNoteForm()">Cancel</button>
+                        <button class="btn-save-note" onclick="saveNote()">Save</button>
+                    </div>
+                </div>
+
+                <!-- Notes List -->
+                <div class="notes-list" id="notesList">
+                    {% if notes and notes|length > 0 %}
+                        {% for note in notes %}
+                        <div class="note-item" id="note-{{ note.id }}">
+                            <div class="note-content">{{ note.content }}</div>
+                            <div class="note-meta">
+                                <span class="note-date">{{ note.created_at[:10] }}</span>
+                                <button class="btn-delete-note" onclick="deleteNote('{{ note.id }}')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="no-notes" id="noNotesMsg">
+                            <i class="bi bi-journal"></i>
+                            <p>No notes yet</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Downloadable Materials -->
+            {% if lesson and lesson.materials and lesson.materials|length > 0 %}
+            <div class="materials-card">
+                <h3><i class="bi bi-download"></i> Materials</h3>
+                <div class="materials-list">
+                    {% for material in lesson.materials %}
+                    <a href="{{ material.file_url }}" class="material-item" download>
+                        <div class="material-icon">
+                            {% if material.file_type == 'pdf' %}
+                            <i class="bi bi-file-pdf-fill"></i>
+                            {% elif material.file_type == 'zip' %}
+                            <i class="bi bi-file-zip-fill"></i>
+                            {% else %}
+                            <i class="bi bi-file-earmark-fill"></i>
+                            {% endif %}
+                        </div>
+                        <div class="material-info">
+                            <span class="material-title">{{ material.title }}</span>
+                            {% if material.file_size_bytes %}
+                            <span class="material-size">{{ (material.file_size_bytes / 1024 / 1024)|round(1) }} MB</span>
+                            {% endif %}
+                        </div>
+                        <i class="bi bi-download material-download-icon"></i>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Navigation & Actions -->
+    <div class="lesson-actions">
+        <div class="nav-buttons">
+            {% if prev_lesson %}
+            <a href="{{ url_for('main.lesson_view', enrollment_id=enrollment_id, lesson_id=prev_lesson.id) }}" class="btn-nav btn-prev">
+                <i class="bi bi-chevron-left"></i>
+                <span class="btn-nav-text">
+                    <small>Previous</small>
+                    <strong>{{ prev_lesson.title[:20] }}{% if prev_lesson.title|length > 20 %}...{% endif %}</strong>
+                </span>
+            </a>
+            {% else %}
+            <div class="btn-nav btn-prev disabled">
+                <i class="bi bi-chevron-left"></i>
+                <span class="btn-nav-text">
+                    <small>Previous</small>
+                    <strong>No previous lesson</strong>
+                </span>
+            </div>
+            {% endif %}
+
+            {% if next_lesson %}
+                {% if lesson and lesson.can_proceed_to_next %}
+                <a href="{{ url_for('main.lesson_view', enrollment_id=enrollment_id, lesson_id=next_lesson.id) }}" class="btn-nav btn-next">
+                    <span class="btn-nav-text">
+                        <small>Next</small>
+                        <strong>{{ next_lesson.title[:20] }}{% if next_lesson.title|length > 20 %}...{% endif %}</strong>
+                    </span>
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+                {% else %}
+                <div class="btn-nav btn-next locked" title="Pass the quiz to unlock">
+                    <span class="btn-nav-text">
+                        <small>Next (Locked)</small>
+                        <strong>{{ next_lesson.title[:20] }}{% if next_lesson.title|length > 20 %}...{% endif %}</strong>
+                    </span>
+                    <i class="bi bi-lock-fill"></i>
+                </div>
+                {% endif %}
+            {% else %}
+            <div class="btn-nav btn-next disabled">
+                <span class="btn-nav-text">
+                    <small>Next</small>
+                    <strong>No next lesson</strong>
+                </span>
+                <i class="bi bi-chevron-right"></i>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="action-buttons">
+            {% if lesson and not lesson.is_completed %}
+            <form method="POST" action="{{ url_for('main.mark_lesson_complete', enrollment_id=enrollment_id, lesson_id=lesson.id) }}" class="complete-form">
+                <button type="submit" class="btn-complete">
+                    <i class="bi bi-check-circle"></i> Mark as Complete (+25 XP)
+                </button>
+            </form>
+            {% else %}
+            <div class="completed-badge">
+                <i class="bi bi-check-circle-fill"></i> Lesson Completed
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Quiz Section -->
+    {% if lesson and lesson.quiz %}
+    <div class="quiz-section">
+        <div class="quiz-card {% if lesson.quiz_status and lesson.quiz_status.has_passed %}quiz-passed{% elif lesson.quiz_status and lesson.quiz_status.needs_lesson_retake %}quiz-needs-retake{% endif %}">
+            <div class="quiz-icon">
+                {% if lesson.quiz_status and lesson.quiz_status.has_passed %}
+                <i class="bi bi-trophy-fill"></i>
+                {% elif lesson.quiz_status and lesson.quiz_status.needs_lesson_retake %}
+                <i class="bi bi-arrow-repeat"></i>
+                {% else %}
+                <i class="bi bi-question-circle-fill"></i>
+                {% endif %}
+            </div>
+            <div class="quiz-info">
+                <h3>{{ lesson.quiz.title }}</h3>
+                <p>{{ lesson.quiz.description or 'Test your understanding of this lesson' }}</p>
+
+                {% if lesson.quiz_status %}
+                <div class="quiz-status">
+                    {% if lesson.quiz_status.has_passed %}
+                    <span class="status-passed"><i class="bi bi-check-circle-fill"></i> Passed</span>
+                    {% if lesson.quiz_status.latest_score %}
+                    <span class="score-badge">Score: {{ lesson.quiz_status.latest_score|int }}%</span>
+                    {% endif %}
+                    {% elif lesson.quiz_status.needs_lesson_retake %}
+                    <span class="status-retake"><i class="bi bi-exclamation-triangle-fill"></i> Complete lesson again to retry</span>
+                    {% elif lesson.quiz_status.attempts_used > 0 %}
+                    <span class="status-failed"><i class="bi bi-x-circle-fill"></i> Not Passed</span>
+                    {% if lesson.quiz_status.latest_score %}
+                    <span class="score-badge failed">Last: {{ lesson.quiz_status.latest_score|int }}%</span>
+                    {% endif %}
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <div class="quiz-meta">
+                    {% if lesson.quiz.time_limit_minutes %}
+                    <span><i class="bi bi-clock"></i> {{ lesson.quiz.time_limit_minutes }} min</span>
+                    {% endif %}
+                    {% if lesson.quiz.passing_score %}
+                    <span><i class="bi bi-trophy"></i> {{ lesson.quiz.passing_score }}% to pass</span>
+                    {% endif %}
+                    {% if lesson.quiz_status %}
+                    <span><i class="bi bi-arrow-repeat"></i> {{ lesson.quiz_status.attempts_remaining }} attempts left</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if lesson.quiz_status and lesson.quiz_status.has_passed %}
+            <div class="quiz-completed-badge">
+                <i class="bi bi-check-circle-fill"></i> Quiz Passed
+            </div>
+            {% elif not lesson.is_completed %}
+            <div class="quiz-locked-notice">
+                <i class="bi bi-lock-fill"></i>
+                <span>Complete lesson to unlock</span>
+            </div>
+            {% elif lesson.quiz_status and lesson.quiz_status.attempts_remaining == 0 %}
+            <div class="quiz-exhausted-notice">
+                <i class="bi bi-exclamation-circle"></i>
+                <span>No attempts left</span>
+            </div>
+            {% else %}
+            <a href="{{ url_for('main.quiz_view', quiz_id=lesson.quiz.id) }}" class="btn-quiz">
+                <i class="bi bi-play-fill"></i>
+                {% if lesson.quiz_status and lesson.quiz_status.attempts_used > 0 %}Retry{% else %}Start{% endif %} Quiz
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+const enrollmentId = '{{ enrollment_id }}';
+const lessonId = '{{ lesson.id if lesson else "" }}';
+
+// Bookmark Functions
+function toggleBookmark(lessonId) {
+    const btn = document.getElementById('bookmarkBtn');
+    const isBookmarked = btn.classList.contains('bookmarked');
+    const method = isBookmarked ? 'DELETE' : 'POST';
+
+    fetch(`/api/bookmark/${lessonId}`, { method: method })
+        .then(response => response.json())
+        .then(data => {
+            if (isBookmarked) {
+                btn.classList.remove('bookmarked');
+                btn.innerHTML = '<i class="bi bi-bookmark"></i>';
+                btn.title = 'Add Bookmark';
+            } else {
+                btn.classList.add('bookmarked');
+                btn.innerHTML = '<i class="bi bi-bookmark-fill"></i>';
+                btn.title = 'Remove Bookmark';
+            }
+        })
+        .catch(err => console.error('Bookmark error:', err));
+}
+
+// Notes Functions
+function showAddNoteForm() {
+    document.getElementById('addNoteForm').style.display = 'block';
+    document.getElementById('noteContent').focus();
+}
+
+function hideAddNoteForm() {
+    document.getElementById('addNoteForm').style.display = 'none';
+    document.getElementById('noteContent').value = '';
+}
+
+function saveNote() {
+    const content = document.getElementById('noteContent').value.trim();
+    if (!content) return;
+
+    fetch(`/api/notes/${lessonId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: content })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.id) {
+            // Add note to list
+            const notesList = document.getElementById('notesList');
+            const noNotesMsg = document.getElementById('noNotesMsg');
+            if (noNotesMsg) noNotesMsg.remove();
+
+            const noteHtml = `
+                <div class="note-item" id="note-${data.id}">
+                    <div class="note-content">${content}</div>
+                    <div class="note-meta">
+                        <span class="note-date">Just now</span>
+                        <button class="btn-delete-note" onclick="deleteNote('${data.id}')">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            notesList.insertAdjacentHTML('afterbegin', noteHtml);
+            hideAddNoteForm();
+        }
+    })
+    .catch(err => console.error('Save note error:', err));
+}
+
+function deleteNote(noteId) {
+    if (!confirm('Delete this note?')) return;
+
+    fetch(`/api/notes/${noteId}`, { method: 'DELETE' })
+        .then(response => response.json())
+        .then(data => {
+            const noteEl = document.getElementById(`note-${noteId}`);
+            if (noteEl) noteEl.remove();
+
+            // Check if no notes left
+            const notesList = document.getElementById('notesList');
+            if (!notesList.querySelector('.note-item')) {
+                notesList.innerHTML = `
+                    <div class="no-notes" id="noNotesMsg">
+                        <i class="bi bi-journal"></i>
+                        <p>No notes yet</p>
+                    </div>
+                `;
+            }
+        })
+        .catch(err => console.error('Delete note error:', err));
+}
+</script>
+{% endblock %}

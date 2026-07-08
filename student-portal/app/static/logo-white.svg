@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 50">
+  <defs>
+    <linearGradient id="logoGradientW" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#5eead4"/>
+      <stop offset="100%" style="stop-color:#2dd4bf"/>
+    </linearGradient>
+    <linearGradient id="accentGradientW" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#fbbf24"/>
+      <stop offset="100%" style="stop-color:#fde68a"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Code brackets symbol -->
+  <g transform="translate(5, 8)">
+    <!-- Left bracket -->
+    <path d="M12 0 L4 17 L12 34" stroke="url(#logoGradientW)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Right bracket -->
+    <path d="M22 0 L30 17 L22 34" stroke="url(#logoGradientW)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Sync circle -->
+    <circle cx="17" cy="17" r="6" fill="none" stroke="url(#accentGradientW)" stroke-width="2.5"/>
+    <path d="M17 11 L17 14 M17 20 L17 23" stroke="url(#accentGradientW)" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Text -->
+  <text x="45" y="24" font-family="'Outfit', 'Poppins', sans-serif" font-size="16" font-weight="700">
+    <tspan fill="url(#logoGradientW)">Code</tspan><tspan fill="#ffffff">Sync</tspan>
+  </text>
+  <text x="45" y="40" font-family="'Outfit', 'Poppins', sans-serif" font-size="12" font-weight="500" letter-spacing="3" fill="rgba(255,255,255,0.7)">ACADEMY</text>
+</svg>
